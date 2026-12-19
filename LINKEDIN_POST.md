@@ -17,6 +17,9 @@ Try the interactive demo straight in your browser — no Python, no Docker, no A
 
 Link in comments 👇
 
+- Live Demo: https://dkanord.github.io/maritime-control-tower/
+- GitHub Repo: https://github.com/DKAnord/maritime-control-tower
+
 #SupplyChain #MaritimeLogistics #OceanFreight #Python #DataEngineering #OpenSource #LogisticsTech
 
 ---

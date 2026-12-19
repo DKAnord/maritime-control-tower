@@ -4,7 +4,7 @@
 
 Tracks containerized ocean freight across **5 reconciled ETA clocks** (ERP System ETA, Standard Lead-Time ETA, Live Carrier ETA, AIS/Physics ETA, and Risk-Adjusted P50/P80/P90 Expected ETA), renders a **self-contained, zero-CDN HTML5 3D Orthographic Globe & Tactical Maritime Radar**, detects 48-hour destination arrival-wave crunches, and audits ERP Standard Lead-Time calibration by `(POL, POD, Carrier, Route Regime)`.
 
-> **Live Demo (Zero Install, 100% Browser-Local):** Open [`docs/index.html`](docs/index.html) directly in any modern browser (or enable **GitHub Pages** from `/docs`). It lands straight into the interactive **3D Orthographic Globe / 5-Clock ETA Radar** preloaded with a balanced **42-container global synthetic fleet** (14 vessels, 6 carriers, 9 trade corridors) plus a 1-click **Load Your Own CSV** Column-Mapping Wizard that parses everything locally in browser memory.
+> **Live Demo (Zero Install, 100% Browser-Local):** Try it live at **[dkanord.github.io/maritime-control-tower](https://dkanord.github.io/maritime-control-tower/)** (source: **[github.com/DKAnord/maritime-control-tower](https://github.com/DKAnord/maritime-control-tower)**) — or open [`docs/index.html`](docs/index.html) directly in any modern browser. It lands straight into the interactive **3D Orthographic Globe / 5-Clock ETA Radar** preloaded with a balanced **42-container global synthetic fleet** (14 vessels, 6 carriers, 9 trade corridors) plus a 1-click **Load Your Own CSV** Column-Mapping Wizard that parses everything locally in browser memory.
 
 ---
 
@@ -53,7 +53,7 @@ All bundled datasets are 100% synthetic (`seed=42`) and cover **56 UN/LOCODE por
 ## 30-Second Quickstart
 
 ### Option A — Zero-Install Single-File HTML (No Python Required)
-Open [`docs/index.html`](docs/index.html) directly in your browser:
+Visit **[dkanord.github.io/maritime-control-tower](https://dkanord.github.io/maritime-control-tower/)** or open [`docs/index.html`](docs/index.html) directly in your browser:
 - Explore the live **3D Orthographic Globe**, pace tethers, day/night terminator, 6 disruption scenarios (*Red Sea*, *Rotterdam Strike*, *Panama Drought*, *US East Strike*, *SCS Typhoon*), and custom what-if shock sliders.
 - Click **Load Your Own CSV** (or drag and drop any `.csv`/`.tsv`) to run the fuzzy **Column-Mapping Wizard** (handles EU `;`/`,` decimals, `cp1252` encoding, ISO 6346 Mod-11 checks, and reusable `.json` presets).
 
