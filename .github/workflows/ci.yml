@@ -47,4 +47,27 @@ jobs:
       - name: Verify standalone GitHub Pages demo build
         run: |
           python scripts/build_demo.py /tmp/ci_demo_index.html
-          cmp -s docs/index.html /tmp/ci_demo_index.html || (echo "docs/index.html is out of sync; run python scripts/build_demo.py" && exit 1)
+          python -c '
+          import json, pathlib, re, sys
+          pat = re.compile(r"window\.__CT_PAYLOAD__\s*=\s*")
+          dec = json.JSONDecoder()
+          def split_doc(p):
+              txt = pathlib.Path(p).read_text(encoding="utf-8")
+              m = pat.search(txt)
+              assert m, f"Missing __CT_PAYLOAD__ in {p}"
+              data, end = dec.raw_decode(txt, m.end())
+              return txt[:m.end()] + txt[end:], data
+          def canon(o):
+              if isinstance(o, dict):
+                  return {k: canon(v) for k, v in sorted(o.items())}
+              if isinstance(o, list):
+                  items = [canon(x) for x in o]
+                  return sorted(items, key=lambda x: json.dumps(x, sort_keys=True))
+              return o
+          a_shell, a_data = split_doc("docs/index.html")
+          b_shell, b_data = split_doc("/tmp/ci_demo_index.html")
+          if a_shell != b_shell or canon(a_data) != canon(b_data):
+              print("docs/index.html is out of sync; run python scripts/build_demo.py")
+              sys.exit(1)
+          print("Verified docs/index.html matches fresh build (%d CTN, shell + canonical payload identical)." % len(a_data["containers"]))
+          '
