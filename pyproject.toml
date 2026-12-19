@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maritime-control-tower"
+version = "0.1.0"
+description = "Enterprise-safe, zero-infrastructure Ocean Container Control Tower & 5-Clock ETA Intelligence"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "duckdb>=1.1",
+    "httpx>=0.27",
+    "truststore>=0.9",
+    "searoute>=1.4",
+    "openpyxl>=3.1",
+    "streamlit>=1.38",
+    "click>=8.1",
+]
+
+[project.optional-dependencies]
+snowflake = [
+    "snowflake-connector-python>=3.10",
+    "keyring>=25",
+    "pyarrow>=15.0",
+]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+container-tracker = "container_tracker.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+container_tracker = ["render/*.js", "render/*.css"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

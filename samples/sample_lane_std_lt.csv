@@ -1,0 +1,13 @@
+pol_locode,pod_locode,carrier_scac,route_regime,std_lt_op_days,std_lt_buf_days,pod_dwell_days,inland_dray_days,effective_from,notes
+CNSHA,NLRTM,MAEU,CAPE,36.0,4.5,4.2,2.0,2026-01-01,Shanghai to Rotterdam Cape reroute
+CNSHA,NLRTM,MSCU,SUEZ,32.0,3.5,4.2,2.0,2026-01-01,Shanghai to Rotterdam via Suez
+CNYTN,DEHAM,MSCU,SUEZ,31.0,3.5,4.1,2.0,2026-01-01,Yantian to Hamburg via Suez
+CNYTN,DEHAM,COSU,CAPE,36.5,4.5,4.1,2.0,2026-01-01,Yantian to Hamburg Cape reroute
+INNSA,GBFXT,CMDU,CAPE,32.5,4.0,4.5,2.0,2026-01-01,Nhava Sheva to Felixstowe Cape reroute
+VNSGN,USLAX,ONEY,DIRECT,21.0,3.0,4.6,2.5,2026-01-01,Ho Chi Minh to Los Angeles Trans-Pacific
+KRPUS,USNYC,HLCU,PANAMA,28.0,4.0,4.7,2.0,2026-01-01,Busan to New York via Panama
+KRPUS,USNYC,ONEY,PANAMA,27.5,4.0,4.7,2.0,2026-01-01,Busan to New York via Manzanillo
+SGSIN,SEGOT,COSU,CAPE,39.5,4.5,3.4,2.0,2026-01-01,Singapore to Gothenburg via Rotterdam
+MYTPP,DKAAR,MAEU,SUEZ,30.0,3.5,3.5,2.0,2026-01-01,Tanjung Pelepas to Aarhus via Suez
+MYTPP,DKFRC,MSCU,CAPE,37.5,4.5,3.1,1.5,2026-01-01,Tanjung Pelepas to Fredericia feeder
+TRIZM,BEANR,HLCU,DIRECT,11.0,2.5,4.3,2.0,2026-01-01,Izmir to Antwerp Mediterranean service

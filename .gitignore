@@ -1,0 +1,32 @@
+# Environments & secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Local data, caches, and generated reports
+*.parquet
+*.db
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.sqlite3
+output/
+exports/
+data/local/
+
+# Python build & tooling artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db
+*.swp

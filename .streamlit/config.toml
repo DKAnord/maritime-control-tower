@@ -1,0 +1,11 @@
+# Northern Simplicity — Nordic Editorial default theme for Streamlit Control Tower
+[theme]
+base = "light"
+primaryColor = "#8C6D4F"
+backgroundColor = "#FAF8F5"
+secondaryBackgroundColor = "#F2EEE8"
+textColor = "#1D1A17"
+font = "sans serif"
+
+[browser]
+gatherUsageStats = false
