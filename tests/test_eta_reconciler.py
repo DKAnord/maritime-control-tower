@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -289,3 +290,31 @@ class TestPaceStatesAndSeaRouting:
         assert len(geom["ghost_route_coords"]) >= 10
         assert geom["diversion_extra_nm"] > 2_000.0
         assert geom["diversion_extra_days"] > 5.0
+
+    def test_cape_routing_from_red_sea_avoids_empty_path_and_overland_fallback(self) -> None:
+        from container_tracker.pipeline import run_control_tower
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            coords, total_nm = sr.compute_sea_route((18.03, 40.39), (51.955, 4.055), regime="CAPE", persist=False)
+            assert not [w for w in caught if "No path found" in str(w.message)]
+            assert len(coords) >= 10
+            assert min(lat for _, lat in coords) < -30.0
+            assert total_nm > 9_000.0
+
+            fb_cape, fb_cape_nm = sr._fallback_maritime_route((18.03, 40.39), (51.955, 4.055), "CAPE")
+            assert len(fb_cape) >= 8
+            assert min(lat for _, lat in fb_cape) < -30.0
+            assert fb_cape_nm > 9_000.0
+
+            fb_suez, fb_suez_nm = sr._fallback_maritime_route((16.94, 54.00), (51.955, 4.055), "SUEZ")
+            assert len(fb_suez) >= 8
+            assert fb_suez_nm > 5_000.0
+
+            payload = run_control_tower(source="synthetic", live_feeds=False, scenario="red_sea_escalation")
+            assert not [w for w in caught if "No path found" in str(w.message)]
+            europa = [c for c in payload.containers if c.input.vessel_name and "EUROPA" in c.input.vessel_name]
+            assert europa
+            for c in europa:
+                assert c.eta.remaining_nm > 9_000.0
+                assert c.eta.progress_pct < 35.0

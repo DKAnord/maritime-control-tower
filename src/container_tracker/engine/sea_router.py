@@ -109,7 +109,10 @@ def normalize_regime(regime: Any) -> str:
 
 def _restrictions_for_regime(regime: str) -> list[str]:
     if regime == "CAPE":
-        return ["suez", "babalmandab", "northwest", "northeast"]
+        # Blocking only Suez turns the Red Sea into a cul-de-sac so Asia->EU
+        # routes around Cape of Good Hope while vessels/ports inside the Red Sea
+        # can exit southbound via Bab el-Mandeb instead of returning an empty path.
+        return ["suez", "northwest", "northeast"]
     return ["northwest", "northeast"]
 
 
@@ -183,6 +186,7 @@ def _fallback_maritime_route(
     mids: list[tuple[float, float]] = []
 
     from_asia = lon1 > 65.0
+    from_red_sea_me = 32.0 <= lon1 <= 65.0 and 10.0 <= lat1 <= 30.5
     to_europe = -12.0 <= lon2 <= 30.0 and lat2 >= 30.0
     from_med = 0.0 <= lon1 <= 36.0 and 30.0 <= lat1 <= 46.0
     to_north_europe = -12.0 <= lon2 <= 30.0 and lat2 > 46.0
@@ -201,6 +205,23 @@ def _fallback_maritime_route(
             mids.extend([_WP["madagascar_s"], _WP["cape_s"], _WP["namibia_w"], _WP["west_africa"], _WP["canaries"], _WP["finisterre"]])
         else:
             mids.extend([_WP["arabian_sea"], _WP["aden"], _WP["red_sea_mid"], _WP["suez_s"], _WP["suez_n"], _WP["med_east"], _WP["med_west"], _WP["gibraltar"], _WP["finisterre"]])
+        if lat2 > 48.0:
+            mids.extend([_WP["english_ch"], _WP["dover"]])
+        if lon2 > 9.0 and lat2 > 54.5:
+            mids.append(_WP["skagen"])
+    elif from_red_sea_me and to_europe:
+        if regime == "CAPE":
+            if lat1 > 21.0 and lon1 < 44.0:
+                mids.append(_WP["red_sea_mid"])
+            if lon1 < 46.0:
+                mids.append(_WP["aden"])
+            mids.extend([_WP["madagascar_s"], _WP["cape_s"], _WP["namibia_w"], _WP["west_africa"], _WP["canaries"], _WP["finisterre"]])
+        else:
+            if lon1 > 46.0:
+                mids.extend([_WP["arabian_sea"], _WP["aden"]])
+            if lat1 < 20.5:
+                mids.append(_WP["red_sea_mid"])
+            mids.extend([_WP["suez_s"], _WP["suez_n"], _WP["med_east"], _WP["med_west"], _WP["gibraltar"], _WP["finisterre"]])
         if lat2 > 48.0:
             mids.extend([_WP["english_ch"], _WP["dover"]])
         if lon2 > 9.0 and lat2 > 54.5:
