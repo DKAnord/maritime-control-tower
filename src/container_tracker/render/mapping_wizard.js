@@ -255,7 +255,7 @@
       const diff = (hasCar || Number.isFinite(ataRaw)) ? +((estMs - sysMs) / 86400000 + (inlandAdd > 0 ? 0.5 : 0)).toFixed(1) : 0.0;
       const effPace = diff > 4 ? "LAGGING" : diff >= 1 ? "SLOWER" : diff <= -1 ? "FASTER" : "ON_PACE", sog = Math.max(8, +(17.0 - diff * 0.6).toFixed(1));
       const riskScore = Math.max(12, Math.min(96, +(32 + Math.max(0, diff) * 8.5).toFixed(1)));
-      const band = riskScore >= 75 ? "CRITICAL" : riskScore >= 55 ? "HIGH" : riskScore >= 35 ? "MEDIUM" : "LOW";
+      const band = riskScore >= 75 ? "CRITICAL" : riskScore >= 55 ? "HIGH" : riskScore >= 35 ? "MODERATE" : "LOW";
       const dndUsd = diff > 2 ? Math.round((diff - 1.5) * 240) : 0;
       const vName = String(rec[colMap.vessel_name] || `${scac} EXPRESS ${(idx % 5) + 1}`).trim();
       const vImo = String(rec[colMap.vessel_imo] || `99${String(10000 + (idx % 5) * 111).slice(0, 5)}`).trim();
@@ -281,12 +281,17 @@
           dnd: { free_days_total: 5, free_days_used: Math.min(5, Math.max(0, diff)), free_days_remaining: Math.max(0, 5 - Math.max(0, diff)), calendar_mode: "CALENDAR", daily_burn_rate_usd: 185, demurrage_usd: dndUsd, port_storage_usd: 0, total_exposure_usd: dndUsd, currency: "USD" },
         },
       });
-      if (!vesselsMap[vImo]) vesselsMap[vImo] = { imo: vImo, vessel_name: vName, carrier_scac: scac, pol_locode: pol, pod_locode: pod, route_regime: "SUEZ", lat, lon, expected_lat: expLat, expected_lon: expLon, cog_deg: 295, sog_kn: sog, expected_sog_kn: 17.0, telemetry_mode: "BYOD_CSV", fix_age_hours: 0.2, container_count: 0, container_refs: [], worst_diff_vs_sys_days: diff, avg_diff_vs_sys_days: diff, pace_status: effPace, silent_slip: false, max_risk_score: riskScore, completed_coords: [[pPol[1], pPol[0]], [lon, lat]], remaining_coords: [[lon, lat], [pPod[1], pPod[0]]] };
-      const vg = vesselsMap[vImo]; vg.container_count += 1; vg.container_refs.push(baseRef);
-      if (diff > vg.worst_diff_vs_sys_days) { vg.worst_diff_vs_sys_days = diff; vg.pace_status = effPace; }
+      if (!vesselsMap[vImo]) vesselsMap[vImo] = { imo: vImo, vessel_name: vName, carrier_scac: scac, pol_locode: pol, pod_locode: pod, route_regime: "SUEZ", lat, lon, expected_lat: expLat, expected_lon: expLon, cog_deg: 295, sog_kn: sog, expected_sog_kn: 17.0, telemetry_mode: "BYOD_CSV", fix_age_hours: 0.2, container_count: 0, container_refs: [], _diffs: [], worst_diff_vs_sys_days: diff, avg_diff_vs_sys_days: diff, pace_status: effPace, silent_slip: false, max_risk_score: riskScore, completed_coords: [[pPol[1], pPol[0]], [lon, lat]], remaining_coords: [[lon, lat], [pPod[1], pPod[0]]] };
+      const vg = vesselsMap[vImo]; vg.container_count += 1; vg.container_refs.push(baseRef); vg._diffs.push(diff);
       vg.max_risk_score = Math.max(vg.max_risk_score, riskScore);
     });
-    const vessels = Object.values(vesselsMap);
+    const vessels = Object.values(vesselsMap).map((vg) => {
+      const ds = vg._diffs; delete vg._diffs;
+      vg.avg_diff_vs_sys_days = +(ds.reduce((a, b) => a + b, 0) / ds.length).toFixed(2);
+      vg.worst_diff_vs_sys_days = +(ds.some((d) => d > 0) ? Math.max(...ds) : Math.min(...ds)).toFixed(2);
+      vg.pace_status = vg.worst_diff_vs_sys_days > 4 ? "LAGGING" : vg.worst_diff_vs_sys_days >= 1 ? "SLOWER" : vg.worst_diff_vs_sys_days <= -1 ? "FASTER" : "ON_PACE";
+      return vg;
+    });
     const out = {
       generated_at_utc: nowIso, source_mode: `byod_csv (${filename})`, scenario_name: "baseline",
       kpis: {
@@ -295,7 +300,7 @@
         on_pace_count: containers.filter((c) => c.eta.pace_status === "ON_PACE").length,
         slower_count: containers.filter((c) => c.eta.pace_status === "SLOWER").length,
         lagging_count: containers.filter((c) => c.eta.pace_status === "LAGGING").length,
-        silent_slip_count: 0,
+        silent_slip_count: 0, avg_diff_vs_sys_days: containers.length ? +(containers.reduce((s, c) => s + c.eta.diff_exp_vs_sys_days, 0) / containers.length).toFixed(2) : 0,
         total_dnd_exposure_usd: containers.reduce((s, c) => s + c.risk.dnd.total_exposure_usd, 0),
         active_chokepoint_alerts: ((basePayload && basePayload.chokepoints) || []).filter((c) => c.status !== "NORMAL").length,
         critical_risk_count: containers.filter((c) => c.risk.band === "CRITICAL").length,

@@ -13,7 +13,7 @@
     const waves = (global.CTDock ? global.CTDock.computeArrivalWavesClient(data) : []).filter((w) => w.is_crunch).slice(0, 5);
     const cals = (data.calibrations || []).filter((c) => c.status !== "CALIBRATED" && c.status !== "INSUFFICIENT_DATA").slice(0, 5);
     const cards = (global.CTDock ? global.CTDock.computeCarrierScorecardsClient(data) : []).slice(0, 6);
-    const sh = state.shock || {}, shockTxt = (sh.speed_delta_kn || sh.pod_congestion_extra_days || sh.free_time_delta_days) ? ` · Shock (Spd ${sh.speed_delta_kn}kn, Wait +${sh.pod_congestion_extra_days}d, FT ${sh.free_time_delta_days}d)` : "";
+    const sh = (state && state.shock) || {}, shockTxt = (sh.speed_delta_kn || sh.pod_congestion_extra_days || sh.free_time_delta_days || sh.chokepoint_extra_days) ? ` · Shock (Spd ${sh.speed_delta_kn || 0}kn, Wait +${sh.pod_congestion_extra_days || 0}d, FT ${sh.free_time_delta_days || 0}d)` : "";
     const gen = String(data.generated_at_utc || new Date().toISOString()).slice(0, 16).replace("T", " ") + "Z";
 
     const mdLines = [
@@ -221,5 +221,7 @@
     });
   }
 
-  global.CTFancy = { init, validateIso6346, parseCsvText };
-})(window);
+  const api = { init, validateIso6346, parseCsvText, buildBriefData };
+  global.CTFancy = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

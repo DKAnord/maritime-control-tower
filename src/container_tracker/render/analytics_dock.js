@@ -4,12 +4,13 @@
 
   const CARRIER_NAMES = {
     MAEU: "Maersk", MSCU: "MSC", CMDU: "CMA CGM", HLCU: "Hapag-Lloyd", HLAG: "Hapag-Lloyd",
-    ONEY: "ONE", EGLV: "Evergreen", COSU: "COSCO", ZIMU: "ZIM", OOCL: "OOCL", YMLU: "Yang Ming", HDMU: "HMM",
+    ONEY: "ONE", EGLV: "Evergreen", COSU: "COSCO", ZIMU: "ZIM", OOLU: "OOCL", OOCL: "OOCL", YMLU: "Yang Ming", HDMU: "HMM",
   };
+  const GRADE_ORDER = { A: 0, B: 1, C: 2, D: 3 };
   const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   function themePal() {
     try {
-      const cs = global.getComputedStyle && document.documentElement ? global.getComputedStyle(document.documentElement) : null;
+      const cs = global.getComputedStyle && typeof document !== "undefined" && document.documentElement ? global.getComputedStyle(document.documentElement) : null;
       const g = (k, fb) => (cs && cs.getPropertyValue(k).trim()) || fb;
       return { emerald: g("--emerald", "#2d6a4f"), cyan: g("--cyan", "#4a6572"), amber: g("--amber", "#b07228"), crimson: g("--crimson", "#b44332"), ink: g("--text-primary", "#1d1a17"), card: g("--bg-card", "#ffffff"), muted: g("--text-muted", "#8e847a") };
     } catch (_) {
@@ -18,65 +19,117 @@
   }
   const quadColor = (q, p) => (q === "CALIBRATED" ? p.emerald : q === "CONSISTENTLY_SLOW" ? p.amber : q === "VOLATILE" ? p.cyan : q === "BROKEN_LANE" ? p.crimson : p.muted);
 
-  function computeArrivalWavesClient(data) {
-    if (data && Array.isArray(data.arrival_waves) && data.arrival_waves.length) return data.arrival_waves;
-    const portsByCode = {};
-    ((data && data.port_congestions) || []).forEach((p) => { portsByCode[p.locode] = p; });
-    const buckets = {};
-    for (const c of (data && data.containers) || []) {
-      const iso = (c.eta && (c.eta.expected_p50_pod_utc || c.eta.expected_p50_target_utc || c.eta.system_eta_pod_utc)) || "";
-      const day = iso ? String(iso).slice(0, 10) : "";
-      if (!day) continue;
-      const pod = c.input.pod_locode || "UNK", key = `${pod}|${day}`;
-      if (!buckets[key]) buckets[key] = { pod_locode: pod, pod_name: (portsByCode[pod] && portsByCode[pod].name) || pod, date: day, container_refs: [], vessels: new Set() };
-      buckets[key].container_refs.push(c.input.shipment_ref);
-      buckets[key].vessels.add(c.input.vessel_imo || c.input.vessel_name || c.input.shipment_ref);
+  function localDateIso(ms, tz) {
+    if (tz && tz !== "UTC") {
+      try {
+        const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(ms));
+        const m = {};
+        for (const p of parts) m[p.type] = p.value;
+        if (m.year && m.month && m.day) return `${m.year}-${m.month}-${m.day}`;
+      } catch (_) {}
     }
-    const raw = Object.values(buckets).sort((a, b) => a.date.localeCompare(b.date));
-    return raw.map((b) => {
-      const tMs = Date.parse(b.date);
-      let win48 = 0;
-      for (const o of raw) if (o.pod_locode === b.pod_locode && Math.abs(Date.parse(o.date) - tMs) <= 86400000) win48 += o.container_refs.length;
-      const isCrunch = win48 >= 3;
-      return {
-        pod_locode: b.pod_locode, pod_name: b.pod_name, date: b.date,
-        container_count: b.container_refs.length, vessel_count: b.vessels.size,
-        is_crunch: isCrunch, crunch_severity: win48 >= 4 ? "CRUNCH" : isCrunch ? "ELEVATED" : "NORMAL",
-        estimated_extra_dd_usd: isCrunch ? Math.round((win48 - 2) * 380) : 0,
-        container_refs: b.container_refs,
-      };
-    });
+    return new Date(ms).toISOString().slice(0, 10);
   }
 
-  function computeCarrierScorecardsClient(data) {
-    if (data && Array.isArray(data.carrier_scorecards) && data.carrier_scorecards.length) return data.carrier_scorecards;
-    const byScac = {}, laneComp = {};
+  function max48hWindow(podTs, dayTs) {
+    const winMs = 172800000;
+    let best = dayTs.length, right = 0, dPtr = 0;
+    for (let left = 0; left < podTs.length; left++) {
+      const s = podTs[left], e = s + winMs;
+      if (left > 0 && s === podTs[left - 1]) continue;
+      if (s > dayTs[dayTs.length - 1]) break;
+      while (dPtr < dayTs.length && dayTs[dPtr] < s) dPtr++;
+      if (dPtr >= dayTs.length) break;
+      if (dayTs[dPtr] > e) continue;
+      while (right < podTs.length && podTs[right] <= e) right++;
+      if (right - left > best) best = right - left;
+    }
+    return best;
+  }
+
+  function computeArrivalWavesClient(data, forceRecompute) {
+    if (!forceRecompute && data && Array.isArray(data.arrival_waves) && data.arrival_waves.length) return data.arrival_waves;
+    const portsByCode = {}, podNames = Object.assign({}, (data && data._pod_names) || {});
+    ((data && data.port_congestions) || []).forEach((p) => { portsByCode[p.locode] = p; if (p.name) podNames[p.locode] = p.name; });
+    const buckets = {}, podAllTs = {};
     for (const c of (data && data.containers) || []) {
-      const scac = String(c.input.carrier_scac || "UNKN").toUpperCase();
-      (byScac[scac] = byScac[scac] || []).push(c);
+      const iso = (c.eta && (c.eta.expected_p50_pod_utc || c.eta.expected_p50_target_utc || c.eta.system_eta_pod_utc)) || "";
+      const ms = iso ? Date.parse(iso) : NaN;
+      if (!Number.isFinite(ms)) continue;
+      const pod = String((c.input && c.input.pod_locode) || "UNK").trim().toUpperCase();
+      const day = localDateIso(ms, c.input && c.input.pod_timezone), key = `${pod}|${day}`;
+      (podAllTs[pod] = podAllTs[pod] || []).push(ms);
+      if (!buckets[key]) buckets[key] = { pod_locode: pod, pod_name: podNames[pod] || pod, date: day, items: [], dayTs: [], refs: [], vessels: new Set() };
+      buckets[key].items.push(c);
+      buckets[key].dayTs.push(ms);
+      buckets[key].refs.push(c.input.shipment_ref);
+      buckets[key].vessels.add(String(c.input.vessel_imo || c.input.vessel_name || c.input.shipment_ref).trim().toUpperCase());
+    }
+    Object.values(podAllTs).forEach((arr) => arr.sort((a, b) => a - b));
+    return Object.values(buckets).map((b) => {
+      b.dayTs.sort((x, y) => x - y);
+      const win48 = max48hWindow(podAllTs[b.pod_locode] || b.dayTs, b.dayTs);
+      const cong = portsByCode[b.pod_locode];
+      const isCrunch = win48 >= 3;
+      const severity = isCrunch ? "CRUNCH" : (win48 === 2 || (cong && (cong.congestion_index >= 55 || cong.anchorage_wait_days >= 2.0))) ? "ELEVATED" : "NORMAL";
+      let extraDd = 0;
+      if (severity !== "NORMAL") {
+        const congIdx = cong && cong.congestion_index != null ? cong.congestion_index : 25;
+        const anchWait = cong && cong.anchorage_wait_days != null ? cong.anchorage_wait_days : 0.5;
+        const bunchDays = Math.max(0, (win48 - 1) * 0.55);
+        const congMult = 1 + (congIdx / 100) * 0.6 + Math.max(0, anchWait - 1) * 0.15;
+        for (const c of b.items) {
+          const burn = (c.risk && c.risk.dnd && c.risk.dnd.daily_burn_rate_usd > 0) ? c.risk.dnd.daily_burn_rate_usd : 175;
+          extraDd += severity === "CRUNCH" ? (bunchDays * congMult * burn + 125) : (0.5 * bunchDays * congMult * burn);
+        }
+      }
+      return {
+        pod_locode: b.pod_locode, pod_name: b.pod_name, date: b.date,
+        container_count: b.refs.length, vessel_count: b.vessels.size,
+        is_crunch: isCrunch, crunch_severity: severity,
+        estimated_extra_dd_usd: +extraDd.toFixed(2),
+        container_refs: b.refs.slice().sort(),
+      };
+    }).sort((a, b) => a.date.localeCompare(b.date) || b.container_count - a.container_count || a.pod_locode.localeCompare(b.pod_locode));
+  }
+
+  function computeCarrierScorecardsClient(data, forceRecompute) {
+    if (!forceRecompute && data && Array.isArray(data.carrier_scorecards) && data.carrier_scorecards.length) return data.carrier_scorecards;
+    const byScac = {}, lanesByScac = {};
+    for (const c of (data && data.containers) || []) {
+      const scac = String(c.input.carrier_scac || "UNKN").trim().toUpperCase();
+      if (scac) (byScac[scac] = byScac[scac] || []).push(c);
     }
     for (const l of (data && data.lanes) || []) {
-      const scac = String(l.carrier_scac || "UNKN").toUpperCase();
-      laneComp[scac] = (laneComp[scac] || 0) + (l.sample_size || 0);
+      const scac = String(l.carrier_scac || "UNKN").trim().toUpperCase();
+      if (scac) (lanesByScac[scac] = lanesByScac[scac] || []).push(l);
     }
-    return Object.entries(byScac).map(([scac, list]) => {
-      const n = Math.max(1, list.length);
-      const rel = (list.filter((c) => Math.abs(c.eta.diff_exp_vs_sys_days || 0) <= 2.0).length / n) * 100;
-      const avgDiff = list.reduce((s, c) => s + (c.eta.diff_exp_vs_sys_days || 0), 0) / n;
-      const slipPct = (list.filter((c) => c.eta.silent_slip || c.eta.pace_status === "SILENT_SLIP").length / n) * 100;
-      const fastPct = (list.filter((c) => c.eta.pace_status === "FASTER").length / n) * 100;
+    const allScacs = Array.from(new Set([...Object.keys(byScac), ...Object.keys(lanesByScac)])).sort();
+    return allScacs.map((scac) => {
+      const list = byScac[scac] || [], cLanes = lanesByScac[scac] || [];
+      const activeN = list.length, compN = cLanes.reduce((s, l) => s + (l.sample_size || 0), 0);
+      const rel = activeN > 0
+        ? (list.filter((c) => Math.abs(c.eta.diff_exp_vs_sys_days || 0) <= 2.0).length / activeN) * 100
+        : (compN > 0 ? cLanes.reduce((s, l) => s + (l.otr_pm2_pct || 0) * (l.sample_size || 0), 0) / compN : 0);
+      const avgDiff = activeN > 0
+        ? list.reduce((s, c) => s + Number(c.eta.diff_exp_vs_sys_days || 0), 0) / activeN
+        : (compN > 0 ? cLanes.reduce((s, l) => s + (l.std_lt_bias_days || 0) * (l.sample_size || 0), 0) / compN : 0);
+      const slipPct = activeN > 0 ? (list.filter((c) => c.eta.silent_slip || c.eta.pace_status === "SILENT_SLIP").length / activeN) * 100 : 0;
+      const fastPct = activeN > 0 ? (list.filter((c) => c.eta.pace_status === "FASTER").length / activeN) * 100 : 0;
       const dnd = list.reduce((s, c) => s + ((c.risk && c.risk.dnd && c.risk.dnd.total_exposure_usd) || 0), 0);
-      const avgRisk = list.reduce((s, c) => s + ((c.risk && c.risk.total_score) || 0), 0) / n;
-      const score = rel - slipPct * 0.8 - Math.max(0, avgDiff) * 5;
+      const avgRisk = activeN > 0 ? list.reduce((s, c) => s + ((c.risk && c.risk.total_score) || 0), 0) / activeN : 0;
+      const relR = +rel.toFixed(1), avgDiffR = +avgDiff.toFixed(2), slipR = +slipPct.toFixed(1), avgRiskR = +avgRisk.toFixed(1);
+      const paceScore = Math.max(0, Math.min(100, 100 - Math.max(0, avgDiffR) * 12));
+      const comp = 0.5 * relR + 0.2 * paceScore + 0.15 * Math.max(0, 100 - slipR * 2) + 0.15 * Math.max(0, 100 - avgRiskR);
+      const grade = comp >= 78 && slipR <= 15 ? "A" : comp >= 62 ? "B" : comp >= 45 ? "C" : "D";
       return {
         carrier_scac: scac, carrier_name: CARRIER_NAMES[scac] || scac,
-        active_containers: list.length, completed_shipments: laneComp[scac] || 0,
-        reliability_pm2_pct: +rel.toFixed(1), avg_diff_vs_sys_days: +avgDiff.toFixed(2),
-        silent_slip_rate_pct: +slipPct.toFixed(1), faster_rate_pct: +fastPct.toFixed(1),
-        total_dnd_usd: Math.round(dnd), avg_risk_score: +avgRisk.toFixed(1),
-        grade: score >= 72 ? "A" : score >= 52 ? "B" : score >= 32 ? "C" : "D",
+        active_containers: activeN, completed_shipments: compN,
+        reliability_pm2_pct: relR, avg_diff_vs_sys_days: avgDiffR,
+        silent_slip_rate_pct: slipR, faster_rate_pct: +fastPct.toFixed(1),
+        total_dnd_usd: +dnd.toFixed(2), avg_risk_score: avgRiskR, grade,
       };
-    }).sort((a, b) => a.grade.localeCompare(b.grade) || b.reliability_pm2_pct - a.reliability_pm2_pct);
+    }).sort((a, b) => (GRADE_ORDER[a.grade] - GRADE_ORDER[b.grade]) || (b.reliability_pm2_pct - a.reliability_pm2_pct) || (a.avg_diff_vs_sys_days - b.avg_diff_vs_sys_days) || a.carrier_scac.localeCompare(b.carrier_scac));
   }
 
   function renderLaneMatrixTab(data) {
@@ -234,5 +287,7 @@
     container.querySelectorAll(".ct-carrier-row").forEach((tr) => tr.addEventListener("click", () => hooks && hooks.onFilterSearch && hooks.onFilterSearch(tr.dataset.scac)));
   }
 
-  global.CTDock = { renderDock, exportCalibratedCsv, computeArrivalWavesClient, computeCarrierScorecardsClient };
-})(window);
+  const api = { renderDock, renderCongestionTab, renderScorecardTab, exportCalibratedCsv, computeArrivalWavesClient, computeCarrierScorecardsClient };
+  global.CTDock = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

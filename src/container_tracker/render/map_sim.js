@@ -148,8 +148,20 @@
     return "ON_PACE";
   }
 
+  function shiftIsoDays(iso, days) {
+    if (!iso || !Number.isFinite(days) || Math.abs(days) < 1e-6) return iso;
+    const ms = Date.parse(iso);
+    return Number.isFinite(ms) ? new Date(Math.round(ms + days * 86400000)).toISOString() : iso;
+  }
+
   function clonePayloadForSim(raw) {
+    const podNames = Object.assign({}, raw._pod_names || {});
+    ((raw && raw.port_congestions) || []).forEach((p) => { if (p && p.locode && p.name) podNames[p.locode] = p.name; });
+    ((raw && raw.arrival_waves) || []).forEach((w) => { if (w && w.pod_locode && w.pod_name) podNames[w.pod_locode] = w.pod_name; });
     return Object.assign({}, raw, {
+      _pod_names: podNames,
+      arrival_waves: null,
+      carrier_scorecards: null,
       kpis: Object.assign({}, raw.kpis || {}),
       chokepoints: (raw.chokepoints || []).map((cp) => Object.assign({}, cp)),
       port_congestions: (raw.port_congestions || []).map((p) => Object.assign({}, p)),
@@ -191,13 +203,19 @@
     const bumpContainer = (c, extra) => {
       c.eta.diff_exp_vs_sys_days = +(Number(c.eta.diff_exp_vs_sys_days || 0) + extra).toFixed(1);
       c.eta.pace_delta_days = +(Number(c.eta.pace_delta_days || 0) + extra).toFixed(1);
+      c.eta.expected_p50_pod_utc = shiftIsoDays(c.eta.expected_p50_pod_utc, extra);
+      c.eta.expected_p50_target_utc = shiftIsoDays(c.eta.expected_p50_target_utc, extra);
+      if (c.eta.expected_p80_pod_utc) c.eta.expected_p80_pod_utc = shiftIsoDays(c.eta.expected_p80_pod_utc, extra);
+      if (c.eta.expected_p80_target_utc) c.eta.expected_p80_target_utc = shiftIsoDays(c.eta.expected_p80_target_utc, extra);
+      if (c.eta.expected_p90_pod_utc) c.eta.expected_p90_pod_utc = shiftIsoDays(c.eta.expected_p90_pod_utc, extra);
+      if (c.eta.expected_p90_target_utc) c.eta.expected_p90_target_utc = shiftIsoDays(c.eta.expected_p90_target_utc, extra);
       c.eta.pace_status = classifyPace(c.eta.diff_exp_vs_sys_days, c.eta.silent_slip);
       c.risk.total_score = Math.max(5, Math.min(99, +(Number(c.risk.total_score || 0) + extra * 3.6).toFixed(1)));
+      c.risk.priority_score = Math.max(5, Math.min(99, +(Number(c.risk.priority_score != null ? c.risk.priority_score : c.risk.total_score) + extra * 3.4).toFixed(1)));
       c.risk.band = c.risk.total_score >= 75 ? "CRITICAL" : c.risk.total_score >= 55 ? "HIGH" : c.risk.total_score >= 35 ? "MODERATE" : "LOW";
-      if (extra > 0) {
-        const rate = String(c.input.equipment_type || "").includes("RF") ? 290 : 205;
-        c.risk.dnd.total_exposure_usd = Math.round((c.risk.dnd.total_exposure_usd || 0) + extra * rate);
-      }
+      const rate = String(c.input.equipment_type || "").includes("RF") ? 290 : 205;
+      if (extra > 0) c.risk.dnd.total_exposure_usd = Math.round((c.risk.dnd.total_exposure_usd || 0) + extra * rate);
+      else if (extra < 0 && c.risk.dnd) c.risk.dnd.total_exposure_usd = Math.max(0, Math.round((c.risk.dnd.total_exposure_usd || 0) + extra * rate * 0.6));
     };
 
     const bumpPort = (p, waitAdd, shipsAdd, idxAdd) => {
@@ -338,12 +356,18 @@
     k.total_dnd_exposure_usd = Math.round(ctns.reduce((s, c) => s + (c.risk.dnd.total_exposure_usd || 0), 0));
     k.active_chokepoint_alerts = (view.chokepoints || []).filter((cp) => cp.status !== "NORMAL").length;
     k.congested_ports_count = (view.port_congestions || []).filter((p) => p.anchorage_wait_days >= 2.0).length;
+    if (global.CTDock) {
+      if (global.CTDock.computeArrivalWavesClient) view.arrival_waves = global.CTDock.computeArrivalWavesClient(view, true);
+      if (global.CTDock.computeCarrierScorecardsClient) view.carrier_scorecards = global.CTDock.computeCarrierScorecardsClient(view, true);
+    }
     return view;
   }
 
-  global.CTSim = {
+  const api = {
     PACE_COLORS, PACE_COLORS_LIGHT, PACE_COLORS_DARK, getPaceColors, REGIONS, TOUR_STOPS, SCENARIOS,
-    mercY, invMercY, haversineNm, geodesicPoints, interpolateAlong, vesselDynamicPos,
+    mercY, invMercY, haversineNm, geodesicPoints, interpolateAlong, vesselDynamicPos, shiftIsoDays,
     applyScenario, buildScenarioView: applyScenario,
   };
-})(window);
+  global.CTSim = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
