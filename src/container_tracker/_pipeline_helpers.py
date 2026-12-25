@@ -292,7 +292,7 @@ def build_ticker_events(
             events.append({"severity": "CRIT" if cp.status == "CRITICAL" else "WARN", "text": f"{cp.name}: {cp.status} ({cp.transit_change_pct:+.0f}% vol, +{cp.avg_delay_days:.1f}d)", "lat": cp.lat, "lon": cp.lon})
     for v in vessels:
         if v.silent_slip:
-            events.append({"severity": "CRIT", "text": f"{v.vessel_name} ({v.pol_locode}→{v.pod_locode}): ⚡ SILENT SLIP +{v.worst_diff_vs_sys_days:.1f}d ({v.container_count} CTN)", "imo": v.imo, "lat": v.lat, "lon": v.lon})
+            events.append({"severity": "CRIT", "text": f"{v.vessel_name} ({v.pol_locode}→{v.pod_locode}): SILENT SLIP +{v.worst_diff_vs_sys_days:.1f}d ({v.container_count} CTN)", "imo": v.imo, "lat": v.lat, "lon": v.lon})
         elif v.pace_status == PaceStatus.FASTER:
             events.append({"severity": "GOOD", "text": f"{v.vessel_name} ({v.pol_locode}→{v.pod_locode}): FASTER {v.worst_diff_vs_sys_days:+.1f}d @ {v.sog_kn:.1f} kn", "imo": v.imo, "lat": v.lat, "lon": v.lon})
     for tc in tracked:

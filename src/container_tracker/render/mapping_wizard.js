@@ -328,8 +328,8 @@
     }).join("");
     const prevRows = stats.preview.map((r) => `<tr><td class="mono">${r.row}</td><td class="mono">${esc(r.ref)}</td><td class="mono">${esc(r.cid)} <span class="${r.isoState === "OK" ? "ct-wiz-ok" : r.isoState === "WARN" ? "ct-wiz-bad" : ""}">${esc(r.isoState)}</span></td><td class="mono">${esc(r.pol)}→${esc(r.pod)}</td><td class="mono">${esc(r.scac)}</td><td class="mono ${r.eta === "INVALID" ? "ct-wiz-bad" : "ct-wiz-ok"}">${esc(r.eta)}</td><td class="mono">${esc(r.stdLt)}</td><td class="mono">${esc(r.qty)}</td></tr>`).join("");
     const pills = [
-      `<span class="ct-wiz-pill ok mono">✓ ${stats.matched} matched</span>`,
-      stats.skippedDates ? `<span class="ct-wiz-pill warn mono">⚠ ${stats.skippedDates} skipped invalid dates</span>` : "",
+      `<span class="ct-wiz-pill ok mono">${stats.matched} matched</span>`,
+      stats.skippedDates ? `<span class="ct-wiz-pill warn mono">${stats.skippedDates} skipped invalid dates</span>` : "",
       `<span class="ct-wiz-pill mono">ISO 6346: ${stats.validIso} ok${stats.invalidIso ? ` / ${stats.invalidIso} warn` : ""}</span>`,
       stats.euHits ? `<span class="ct-wiz-pill ok mono">EU decimals: ${stats.euHits}</span>` : "",
       `<span class="ct-wiz-pill mono">${esc(encoding)} · delim "${esc(delimLbl)}"</span>`,

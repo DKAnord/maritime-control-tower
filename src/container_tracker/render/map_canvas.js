@@ -329,7 +329,7 @@
         ctx.fillStyle = color; ctx.strokeStyle = th.chevStroke; ctx.lineWidth = 1.1;
         ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -5.5); ctx.lineTo(-3, 0); ctx.lineTo(-6, 5.5); ctx.closePath();
         ctx.fill(); ctx.stroke(); ctx.restore();
-        const d = v.worst_diff_vs_sys_days || 0, pill = `${v.container_count} CTN · ${d > 0 ? "+" : ""}${d.toFixed(1)}d${v.silent_slip ? " ⚡" : ""}`;
+        const d = v.worst_diff_vs_sys_days || 0, pill = `${v.container_count} CTN · ${d > 0 ? "+" : ""}${d.toFixed(1)}d${v.silent_slip ? " · SLIP" : ""}`;
         this.labelJobs.push({ x, y, text: pill, priority: isSel ? 1 : 2, borderColor: isSel ? th.selRing : color, accentColor: color, cardBorder: isSel ? th.selRing : th.cardBorder, bgColor: th.panel, textColor: th.isLight ? th.text : color });
         this.hitTargets.push({ type: "vessel", item: v, x, y, r: 18 });
       }

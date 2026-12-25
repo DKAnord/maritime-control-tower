@@ -331,7 +331,7 @@
       html = `<div class="ct-tt-head"><strong>${esc(cp.name)}</strong> <span class="mono">(${esc(cp.status)})</span></div><div class="ct-tt-row mono">Disruption <strong>${Math.round(cp.disruption_score || 0)}/100</strong> · Transit ${pct} · +${Number(cp.avg_delay_days || 0).toFixed(1)}d</div>${cp.summary ? `<div class="ct-tt-note">${esc(cp.summary)}</div>` : ""}`;
     } else if (hit.type === "storm") {
       const w = hit.item;
-      html = `<div class="ct-tt-head"><strong>🌀 ${esc(w.name)}</strong> <span class="mono">(${esc(w.severity || "ALERT")})</span></div><div class="ct-tt-row mono">Max Wind <strong>${Math.round(w.max_wind_kn || 0)} kt</strong> · Wave <strong>${Number(w.max_wave_m || 0).toFixed(1)} m</strong> · R ${Math.round(w.radius_km || 0)} km</div>${w.summary ? `<div class="ct-tt-note">${esc(w.summary)}</div>` : ""}`;
+      html = `<div class="ct-tt-head"><strong>${esc(w.name)}</strong> <span class="mono">(${esc(w.severity || "ALERT")})</span></div><div class="ct-tt-row mono">Max Wind <strong>${Math.round(w.max_wind_kn || 0)} kt</strong> · Wave <strong>${Number(w.max_wave_m || 0).toFixed(1)} m</strong> · R ${Math.round(w.radius_km || 0)} km</div>${w.summary ? `<div class="ct-tt-note">${esc(w.summary)}</div>` : ""}`;
     }
     el.innerHTML = html; el.style.display = "block"; el.classList.add("visible");
     const tw = Math.min(320, el.offsetWidth || 270), th = el.offsetHeight || 96;
@@ -344,7 +344,7 @@
     if (!el) return;
     if (!active || !stop) { el.classList.remove("visible"); el.style.display = "none"; return; }
     const col = isLightTheme() ? "#8C6D4F" : "#38BDF8";
-    el.innerHTML = `<span class="mono" style="color:${col};font-weight:700">📺 TOUR ${index + 1}/${total}</span>` +
+    el.innerHTML = `<span class="mono" style="color:${col};font-weight:700">TOUR ${index + 1}/${total}</span>` +
       `<strong>${esc(stop.title)}</strong><span style="opacity:.78">${esc(stop.subtitle)}</span>`;
     el.style.display = "flex"; el.classList.add("visible");
   }

@@ -9,8 +9,9 @@
 }
 .ct-pill-group .ct-btn {
   background: transparent; border-color: transparent;
-  padding: 3.5px 7.5px; font-size: 10.5px;
+  min-height: 36px; padding: 0 8px; font-size: 10.5px;
 }
+.ct-pill-group .ct-btn-icon { width: 36px; min-width: 36px; padding: 0; }
 .ct-pill-group .ct-btn:hover { background: var(--bg-card-hover); border-color: var(--border-hud); }
 .ct-pill-group .ct-btn.active {
   background: var(--bg-card); border-color: var(--border-strong);
@@ -248,29 +249,29 @@ kbd {
 }
 
 /* Top-Bar Compact Fit (1440px zero-overflow) & Δ Since Date Selector Pill */
-.ct-topbar { padding: 0 10px; gap: 7px; }
+.ct-topbar { padding: 0 10px; gap: 6px; }
 .ct-kpi-strip { gap: 4px; }
-.ct-kpi-pill { padding: 3.5px 6.5px; gap: 4px; font-size: 10px; }
+.ct-kpi-pill { min-height: 36px; padding: 0 7px; gap: 4px; font-size: 10px; }
 .ct-top-actions { gap: 4px; }
-.ct-top-actions .ct-btn { padding: 3.5px 6.5px; font-size: 10.5px; }
+.ct-top-actions .ct-btn { min-height: 36px; padding: 0 8px; font-size: 10.5px; }
 .ct-since-pill {
-  display: inline-flex; align-items: center; gap: 3px;
-  padding: 2px 3px 2px 6px; border-radius: 5px;
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 36px; padding: 0 3px 0 7px; border-radius: 6px;
   background: var(--bg-panel-solid); border: 1px solid var(--border-strong);
   white-space: nowrap; flex-shrink: 0;
 }
 .ct-since-lbl { font-size: 9px; font-weight: 700; color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase; }
 .ct-since-select {
   background: transparent; border: none; color: var(--text-primary);
-  font-size: 10px; font-weight: 600; cursor: pointer; outline: none; padding: 1px 0; max-width: 108px;
+  min-height: 36px; font-size: 10px; font-weight: 600; cursor: pointer; outline: none; padding: 0 2px; max-width: 108px;
 }
 #ct-delta-modal-select {
-  max-width: none; font-size: 11.5px; padding: 3px 8px; border-radius: 5px;
+  max-width: none; min-height: 36px; font-size: 11.5px; padding: 0 8px; border-radius: 6px;
   background: var(--bg-card); border: 1px solid var(--border-strong);
 }
 .ct-since-select option { background: var(--bg-panel-solid); color: var(--text-primary); }
 .ct-delta-btn {
-  padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; cursor: pointer;
+  min-height: 36px; padding: 0 7px; border-radius: 5px; font-size: 10px; font-weight: 700; cursor: pointer;
   border: 1px solid var(--border-hud); background: var(--bg-card); color: var(--text-primary);
   transition: all 0.14s ease; white-space: nowrap;
 }
@@ -290,14 +291,14 @@ kbd {
 .ct-delta-chip .v { font-size: 14px; font-weight: 800; margin-top: 2px; }
 .ct-delta-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
 .ct-delta-row {
-  padding: 8px 10px; border-radius: 6px; cursor: pointer;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
   background: var(--bg-card); border: 1px solid var(--border-hud);
-  border-left: 3px solid var(--border-strong); transition: all 0.14s ease;
+  transition: all 0.14s ease;
 }
 .ct-delta-row:hover { background: var(--bg-card-hover); border-color: var(--border-strong); }
-.ct-delta-row.delta-SPED_UP { border-left-color: var(--emerald); }
-.ct-delta-row.delta-SLIPPED, .ct-delta-row.delta-NEW_SILENT_SLIP, .ct-delta-row.delta-NEW_DND_BURN { border-left-color: var(--crimson); }
-.ct-delta-row.delta-REGIME_SWITCH { border-left-color: var(--amber); }
+.ct-delta-row.delta-SPED_UP { border-color: rgba(45, 106, 79, 0.36); }
+.ct-delta-row.delta-SLIPPED, .ct-delta-row.delta-NEW_SILENT_SLIP, .ct-delta-row.delta-NEW_DND_BURN { border-color: rgba(180, 67, 50, 0.38); }
+.ct-delta-row.delta-REGIME_SWITCH { border-color: rgba(176, 114, 40, 0.38); }
 .ct-delta-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .ct-delta-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--text-secondary); margin-top: 3px; }
 .ct-delta-sum { font-size: 10.5px; color: var(--text-secondary); margin-top: 3px; }
@@ -360,12 +361,12 @@ kbd {
 @media (max-width: 1380px) {
   .ct-topbar { padding: 0 8px; gap: 5px; }
   .ct-brand { gap: 6px; } .ct-brand-title { font-size: 12px; } .ct-brand-sub { display: none; }
-  #ct-toggle-rail { padding: 3px 6px; font-size: 10px; }
+  #ct-toggle-rail { padding: 0 7px; font-size: 10px; }
   .ct-kpi-strip, .ct-top-actions { gap: 3px; }
-  .ct-kpi-pill { padding: 2.5px 5px; gap: 3px; font-size: 9.5px; }
-  .ct-since-pill { padding: 1.5px 2px 1.5px 5px; gap: 2px; } .ct-since-lbl { font-size: 8.5px; }
-  .ct-since-select { font-size: 9.5px; max-width: 82px; } .ct-delta-btn { padding: 1.5px 4.5px; font-size: 9.5px; }
-  .ct-top-actions .ct-btn { padding: 3px 5px; font-size: 9.5px; gap: 3px; }
-  .ct-top-actions .ct-btn-icon { width: 22px; height: 22px; }
+  .ct-kpi-pill { padding: 0 6px; gap: 3px; font-size: 9.5px; }
+  .ct-since-pill { padding: 0 2px 0 5px; gap: 2px; } .ct-since-lbl { font-size: 8.5px; }
+  .ct-since-select { font-size: 9.5px; max-width: 82px; } .ct-delta-btn { padding: 0 5px; font-size: 9.5px; }
+  .ct-top-actions .ct-btn { padding: 0 6px; font-size: 9.5px; gap: 3px; }
+  .ct-top-actions .ct-btn-icon { width: 36px; min-width: 36px; height: 36px; }
   #ct-byod-banner { padding: 2px 5px; gap: 4px; font-size: 9.5px; }
 }

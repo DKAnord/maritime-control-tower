@@ -102,6 +102,10 @@ def _serialize_payload(payload: ControlTowerPayload | dict[str, Any]) -> tuple[s
     return _safe_json_for_script(dumped), str(dumped.get("scenario_name", "baseline"))
 
 
+def _ico(d: str) -> str:
+    return f'<svg class="ct-ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{d}</svg>'
+
+
 def _scenario_btn(key: str, label: str, active: str) -> str:
     cls = "ct-btn scenario-active" if key == active else "ct-btn"
     return f'<button class="{cls}" data-scenario="{html.escape(key)}">{html.escape(label)}</button>'
@@ -109,6 +113,8 @@ def _scenario_btn(key: str, label: str, active: str) -> str:
 
 def _modals_html() -> str:
     """Render Command Palette, Shortcuts Help, BYOD CSV & Printable Brief modals."""
+    up_svg = _ico('<path d="M8 10V3m0 0L5.5 5.5M8 3l2.5 2.5M3 11v1.5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V11"/>')
+    doc_svg = _ico('<path d="M4 2.5h5.5L12.5 5.5v8H4z"/><path d="M9.5 2.5v3h3M6 8.5h4M6 11h4"/>')
     return (
         '<div class="ct-modal-backdrop" id="ct-cmdk-modal"><div class="ct-modal">'
         '<input type="search" id="ct-cmdk-input" class="ct-cmdk-input" placeholder="Search containers, vessels, ports, chokepoints, scenarios, actions..."/>'
@@ -116,7 +122,7 @@ def _modals_html() -> str:
         '<div class="ct-cmdk-foot mono"><span><kbd>↑</kbd><kbd>↓</kbd> Navigate · <kbd>Enter</kbd> Select · <kbd>Esc</kbd> Close</span><span>WorldMonitor Tactical Palette</span></div>'
         '</div></div>'
         '<div class="ct-modal-backdrop" id="ct-help-modal"><div class="ct-modal">'
-        '<div class="ct-modal-head"><span class="ct-modal-title">⌨️ Tactical Keyboard Shortcuts</span><button class="ct-btn ct-btn-icon ct-modal-close">✕</button></div>'
+        '<div class="ct-modal-head"><span class="ct-modal-title">Tactical Keyboard Shortcuts</span><button class="ct-btn ct-btn-icon ct-modal-close" aria-label="Close">&times;</button></div>'
         '<div class="ct-modal-body"><div class="ct-kbd-grid">'
         '<div class="ct-kbd-row"><span>Command Palette</span><span><kbd>⌘K</kbd> / <kbd>/</kbd></span></div>'
         '<div class="ct-kbd-row"><span>Play / Pause Timeline</span><kbd>Space</kbd></div>'
@@ -134,31 +140,31 @@ def _modals_html() -> str:
         '<span class="ct-modal-title">Δ Morning Change-Log</span>'
         '<select id="ct-delta-modal-select" class="ct-since-select mono" aria-label="Compare since date"></select>'
         '</div>'
-        '<button class="ct-btn ct-btn-icon ct-modal-close">✕</button>'
+        '<button class="ct-btn ct-btn-icon ct-modal-close" aria-label="Close">&times;</button>'
         '</div>'
         '<div class="ct-modal-body">'
         '<div class="ct-delta-kpis mono" id="ct-delta-kpis"></div>'
         '<div class="ct-delta-list" id="ct-delta-list"></div>'
         '</div></div></div>'
         '<div class="ct-modal-backdrop" id="ct-csv-modal"><div class="ct-modal wizard">'
-        '<div class="ct-modal-head"><span class="ct-modal-title">🧭 Browser-Local Column-Mapping Wizard</span><button class="ct-btn ct-btn-icon ct-modal-close">✕</button></div>'
+        f'<div class="ct-modal-head"><span class="ct-modal-title">{up_svg} Browser-Local Column-Mapping Wizard</span><button class="ct-btn ct-btn-icon ct-modal-close" aria-label="Close">&times;</button></div>'
         '<div class="ct-modal-body"><div id="ct-csv-summary" class="ct-section"></div>'
         '<div id="ct-wizard-mount" style="display:flex;flex-direction:column;gap:9px"></div>'
         '<div class="ct-section-title"><span>Select ERP ETA Target Milestone Scope</span></div>'
         '<div class="ct-scope-cards">'
-        '<div class="ct-scope-card selected" data-scope="POD_BERTH"><strong>⚓ POD Berth Arrival</strong><div style="font-size:10.5px;color:var(--text-secondary);margin-top:3px">ERP ETA represents ocean vessel discharge at destination port.</div></div>'
-        '<div class="ct-scope-card" data-scope="DC_DELIVERY"><strong>🏭 DC / Warehouse Delivery</strong><div style="font-size:10.5px;color:var(--text-secondary);margin-top:3px">ERP ETA includes port dwell + inland drayage (+3.5d bridge).</div></div>'
+        '<div class="ct-scope-card selected" data-scope="POD_BERTH"><strong>POD Berth Arrival</strong><div style="font-size:10.5px;color:var(--text-secondary);margin-top:3px">ERP ETA represents ocean vessel discharge at destination port.</div></div>'
+        '<div class="ct-scope-card" data-scope="DC_DELIVERY"><strong>DC / Warehouse Delivery</strong><div style="font-size:10.5px;color:var(--text-secondary);margin-top:3px">ERP ETA includes port dwell + inland drayage (+3.5d bridge).</div></div>'
         '</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">'
         '<button class="ct-btn ct-modal-close">Cancel</button>'
-        '<button class="ct-btn primary" id="ct-csv-apply">🚀 Launch Into 5-Clock Radar &amp; Globe</button>'
+        '<button class="ct-btn primary" id="ct-csv-apply">Launch Into 5-Clock Radar &amp; Globe</button>'
         '</div></div></div></div>'
         '<div class="ct-modal-backdrop" id="ct-brief-modal"><div class="ct-modal wide">'
-        '<div class="ct-modal-head ct-no-print"><span class="ct-modal-title">📄 Executive Maritime Standup Brief</span>'
-        '<div style="display:flex;gap:6px"><button class="ct-btn primary" id="ct-brief-print">🖨️ Print / Save PDF</button>'
-        '<button class="ct-btn" id="ct-brief-copy">📋 Copy Standup Markdown</button>'
-        '<button class="ct-btn ct-btn-icon ct-modal-close">✕</button></div></div>'
+        f'<div class="ct-modal-head ct-no-print"><span class="ct-modal-title">{doc_svg} Executive Maritime Standup Brief</span>'
+        '<div style="display:flex;gap:6px"><button class="ct-btn primary" id="ct-brief-print">Print / Save PDF</button>'
+        '<button class="ct-btn" id="ct-brief-copy">Copy Standup Markdown</button>'
+        '<button class="ct-btn ct-btn-icon ct-modal-close" aria-label="Close">&times;</button></div></div>'
         '<div class="ct-modal-body" id="ct-brief-body"></div></div></div>'
-        '<div id="ct-csv-drop-overlay"><div class="ct-drop-box"><div style="font-size:28px;margin-bottom:6px">📂</div>'
+        f'<div id="ct-csv-drop-overlay"><div class="ct-drop-box"><div style="margin-bottom:6px">{up_svg}</div>'
         '<strong style="font-size:15px">Drop Fleet CSV/TSV Anywhere</strong>'
         '<div style="color:var(--text-secondary);margin-top:4px">100% browser-local · Fuzzy Column-Mapping Wizard · ISO 6346 Mod-11 check</div>'
         '</div></div><input type="file" id="ct-csv-file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" style="display:none"/>'
@@ -185,7 +191,12 @@ def _render_html(
         _scenario_btn(k, lbl, active_scenario)
         for k, lbl in (("baseline", "Baseline"), ("red_sea_escalation", "Red Sea"), ("rotterdam_strike", "Rotterdam Strike"), ("panama_drought", "Panama Drought"), ("us_east_port_strike", "US East Strike"), ("typhoon_south_china_sea", "SCS Typhoon"))
     )
-    rail_toggle = "" if embed_mode else '<button class="ct-btn" id="ct-toggle-rail" title="Toggle Triage Rail">☰ Fleet</button>'
+    menu_svg = _ico('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h7.5"/>')
+    up_svg = _ico('<path d="M8 10V3m0 0L5.5 5.5M8 3l2.5 2.5M3 11v1.5A1.5 1.5 0 0 0 4.5 14h7a1.5 1.5 0 0 0 1.5-1.5V11"/>')
+    doc_svg = _ico('<path d="M4 2.5h5.5L12.5 5.5v8H4z"/><path d="M9.5 2.5v3h3M6 8.5h4"/>')
+    rss_svg = _ico('<circle cx="4.5" cy="11.5" r="1"/><path d="M3.5 7.5a5 5 0 0 1 5 5M3.5 4a8.5 8.5 0 0 1 8.5 8.5"/>')
+    moon_svg = _ico('<path d="M12.8 9.8A5.5 5.5 0 0 1 6.2 3.2a5.5 5.5 0 1 0 6.6 6.6Z"/>')
+    rail_toggle = "" if embed_mode else f'<button class="ct-btn" id="ct-toggle-rail" title="Toggle Triage Rail">{menu_svg}<span>Fleet</span></button>'
 
     return f"""<!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -206,15 +217,15 @@ def _render_html(
       <span class="ct-brand-dot"></span>
       <div>
         <div class="ct-brand-title">Maritime Control Tower</div>
-        <div class="ct-brand-sub mono">NORDIC EDITORIAL · 5-CLOCK ETA · ZERO-CDN</div>
+        <div class="ct-brand-sub mono">5-Clock ETA · Zero-CDN</div>
       </div>
     </div>
     <div class="ct-kpi-strip mono">
-      <button class="ct-kpi-pill faster" data-filter="FASTER" title="Filter Faster vessels"><span><span class="dot">●</span> Faster</span><span class="val" id="kpi-faster">0</span></button>
-      <button class="ct-kpi-pill on-pace" data-filter="ALL" title="Show All vessels"><span><span class="dot">●</span> On Pace</span><span class="val" id="kpi-onpace">0</span></button>
-      <button class="ct-kpi-pill slower" data-filter="SLOWER" title="Filter Slower / Lagging"><span><span class="dot">●</span> Slower</span><span class="val" id="kpi-slower">0</span></button>
-      <button class="ct-kpi-pill slip" data-filter="SILENT_SLIP" title="Filter Silent Slips"><span><span class="dot">⚡</span> Slip</span><span class="val" id="kpi-slip">0</span></button>
-      <div class="ct-kpi-pill" title="Active Chokepoint Alerts"><span>⚠ Alerts</span><span class="val" id="kpi-alerts">0</span></div>
+      <button class="ct-kpi-pill faster" data-filter="FASTER" title="Filter Faster vessels"><span class="ct-dot dot-emerald"></span><span>Faster</span><span class="val" id="kpi-faster">0</span></button>
+      <button class="ct-kpi-pill on-pace" data-filter="ALL" title="Show All vessels"><span class="ct-dot dot-cyan"></span><span>On Pace</span><span class="val" id="kpi-onpace">0</span></button>
+      <button class="ct-kpi-pill slower" data-filter="SLOWER" title="Filter Slower / Lagging"><span class="ct-dot dot-amber"></span><span>Slower</span><span class="val" id="kpi-slower">0</span></button>
+      <button class="ct-kpi-pill slip" data-filter="SILENT_SLIP" title="Filter Silent Slips"><span class="ct-dot dot-crimson"></span><span>Slip</span><span class="val" id="kpi-slip">0</span></button>
+      <div class="ct-kpi-pill" title="Active Chokepoint Alerts"><span class="ct-dot dot-amber"></span><span>Alerts</span><span class="val" id="kpi-alerts">0</span></div>
       <div class="ct-kpi-pill" title="Projected D&D Exposure"><span>D&amp;D</span><span class="val" id="kpi-dnd">$0k</span></div>
       <div class="ct-since-pill" id="ct-since-pill" title="Compare fleet ETA drift since selected date">
         <span class="ct-since-lbl mono">Δ Since</span>
@@ -225,16 +236,16 @@ def _render_html(
     <div class="ct-top-actions">
       <div id="ct-byod-banner" class="mono"><span id="ct-byod-label">CSV Active</span><button class="ct-btn" id="ct-byod-reset" style="padding:1px 5px;font-size:10px">Reset Demo</button></div>
       <button class="ct-btn mono" id="ct-cmdk-btn" title="Command Palette (⌘K or /)">⌘K</button>
-      <button class="ct-btn" id="ct-csv-btn" title="Load Your Own CSV/TSV — Browser-Local Column-Mapping Wizard">📂 Load Your Own CSV</button>
-      <button class="ct-btn" id="ct-brief-btn" title="Printable Executive Standup Brief">📄 Exec Brief</button>
-      <button class="ct-btn" id="ct-health-btn" title="Feed Freshness">📡 Feeds</button>
-      <button class="ct-btn" id="ct-theme-btn" title="Toggle Nordic Light / Obsidian Dark (T)">☾ Dark</button>
-      <button class="ct-btn ct-btn-icon mono" id="ct-help-btn" title="Keyboard Shortcuts (?)">?</button>
+      <button class="ct-btn" id="ct-csv-btn" title="Load Your Own CSV/TSV — Browser-Local Column-Mapping Wizard">{up_svg}<span>Import CSV</span></button>
+      <button class="ct-btn" id="ct-brief-btn" title="Printable Executive Standup Brief">{doc_svg}<span>Brief</span></button>
+      <button class="ct-btn" id="ct-health-btn" title="Feed Freshness">{rss_svg}<span>Feeds</span></button>
+      <button class="ct-btn" id="ct-theme-btn" title="Toggle Nordic Light / Obsidian Dark (T)">{moon_svg}<span>Dark</span></button>
+      <button class="ct-btn ct-btn-icon mono" id="ct-help-btn" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts">?</button>
       <div class="ct-popover" id="ct-health-popover"></div>
     </div>
   </header>
   <div class="ct-ticker">
-    <span class="ct-ticker-label">● LIVE INTEL</span>
+    <span class="ct-ticker-label"><span class="ct-dot dot-crimson"></span>Live Intel</span>
     <div class="ct-ticker-items" id="ct-ticker-items"></div>
   </div>
   <div class="ct-stage">
@@ -247,11 +258,11 @@ def _render_html(
         <input type="search" id="ct-search" class="ct-search" placeholder="Search container, vessel, carrier, POL/POD, notes..."/>
         <div class="ct-filter-row">
           <button class="ct-btn active" data-filter="ALL">All</button>
-          <button class="ct-btn" data-filter="WATCH">★ Watch</button>
-          <button class="ct-btn" data-filter="FASTER">🟢 Faster</button>
-          <button class="ct-btn" data-filter="SLOWER">🟠 Slower</button>
-          <button class="ct-btn" data-filter="SILENT_SLIP">⚡ Slip</button>
-          <button class="ct-btn" data-filter="CRITICAL">🔥 Crit</button>
+          <button class="ct-btn" data-filter="WATCH">Watch</button>
+          <button class="ct-btn" data-filter="FASTER"><span class="ct-dot dot-emerald"></span>Faster</button>
+          <button class="ct-btn" data-filter="SLOWER"><span class="ct-dot dot-amber"></span>Slower</button>
+          <button class="ct-btn" data-filter="SILENT_SLIP"><span class="ct-dot dot-crimson"></span>Slip</button>
+          <button class="ct-btn" data-filter="CRITICAL"><span class="ct-dot dot-crimson"></span>Crit</button>
         </div>
       </div>
       <div class="ct-rail-list" id="ct-rail-list"></div>
@@ -278,13 +289,13 @@ def _render_html(
           <button class="ct-btn active" data-region="global">Global</button>
         </div>
         <div class="ct-pill-group ct-shock-wrap">
-          <button class="ct-btn globe-on" id="ct-globe-btn" title="Toggle 3D Orthographic Globe / Flat Map (G)">🗺️ Flat</button>
-          <button class="ct-btn tool-on" id="ct-btn-daynight" title="Toggle Solar Day/Night Terminator (D)">🌗 Day/Night</button>
-          <button class="ct-btn" id="ct-btn-ruler" title="Ocean Nautical-Mile Ruler (R)">📏 Ruler</button>
-          <button class="ct-btn" id="ct-btn-tour" title="Wallboard Auto-Tour">📺 Tour</button>
-          <button class="ct-btn" id="ct-btn-shocks" title="Custom What-If Shock Sliders">🎛️ Shocks</button>
-          <button class="ct-btn ct-btn-icon" id="ct-zoom-in" title="Zoom In">+</button>
-          <button class="ct-btn ct-btn-icon" id="ct-zoom-out" title="Zoom Out">−</button>
+          <button class="ct-btn globe-on" id="ct-globe-btn" title="Toggle 3D Orthographic Globe / Flat Map (G)">Flat</button>
+          <button class="ct-btn tool-on" id="ct-btn-daynight" title="Toggle Solar Day/Night Terminator (D)">Day/Night</button>
+          <button class="ct-btn" id="ct-btn-ruler" title="Ocean Nautical-Mile Ruler (R)">Ruler</button>
+          <button class="ct-btn" id="ct-btn-tour" title="Wallboard Auto-Tour">Tour</button>
+          <button class="ct-btn" id="ct-btn-shocks" title="Custom What-If Shock Sliders">Shocks</button>
+          <button class="ct-btn ct-btn-icon" id="ct-zoom-in" title="Zoom In" aria-label="Zoom In">+</button>
+          <button class="ct-btn ct-btn-icon" id="ct-zoom-out" title="Zoom Out" aria-label="Zoom Out">−</button>
           <div class="ct-shock-popover" id="ct-shock-popover">
             <div class="ct-section-title"><span>Custom What-If Shocks</span><button class="ct-btn" id="ct-shock-reset" style="padding:1px 6px;font-size:10px">Reset</button></div>
             <div class="ct-slider-row"><div class="ct-slider-head"><span>Fleet Speed Δ</span><strong class="mono" id="ct-shock-speed-val">0.0 kn</strong></div><input type="range" id="ct-shock-speed" min="-5" max="4" step="0.5" value="0"/></div>
@@ -299,18 +310,18 @@ def _render_html(
         <div class="ct-legend-row"><span class="ct-swatch" style="background:var(--emerald)"></span>FASTER (-Xd ahead + tether)</div>
         <div class="ct-legend-row"><span class="ct-swatch" style="background:var(--cyan)"></span>ON PACE (±1d)</div>
         <div class="ct-legend-row"><span class="ct-swatch" style="background:var(--amber)"></span>SLOWER (+1d..+4d lag)</div>
-        <div class="ct-legend-row"><span class="ct-swatch" style="background:var(--crimson)"></span>LAGGING / ⚡ SILENT SLIP</div>
+        <div class="ct-legend-row"><span class="ct-swatch" style="background:var(--crimson)"></span>LAGGING / SILENT SLIP</div>
       </div>
       <div class="ct-hud-bottom">
         <div class="ct-wave-spark-wrap">
-          <span class="ct-wave-spark-label mono" title="Daily Port Arrival Waves (amber/crimson = >=3 CTN crunch)">WAVES</span>
+          <span class="ct-wave-spark-label mono" title="Daily Port Arrival Waves (amber/crimson = >=3 CTN crunch)">Waves</span>
           <div class="ct-wave-spark" id="ct-wave-spark"></div>
         </div>
         <div class="ct-scrubber-row">
-          <button class="ct-btn ct-btn-icon" id="ct-scrub-play" title="Play / Pause Timeline (Space)">▶</button>
+          <button class="ct-btn ct-btn-icon" id="ct-scrub-play" title="Play / Pause Timeline (Space)" aria-label="Play or pause timeline">▶</button>
           <div class="ct-scrubber">
             <span class="mono" style="font-size:10px;color:var(--text-muted)">-14d</span>
-            <input type="range" id="ct-scrub-range" min="-14" max="14" step="0.5" value="0"/>
+            <input type="range" id="ct-scrub-range" min="-14" max="14" step="0.5" value="0" aria-label="Timeline day offset"/>
             <span class="mono" style="font-size:10px;color:var(--text-muted)">+14d</span>
             <span class="ct-scrub-val mono" id="ct-scrub-val">NOW (T+0d)</span>
           </div>
@@ -319,7 +330,7 @@ def _render_html(
       <aside class="ct-inspector" id="ct-inspector">
         <div class="ct-insp-head">
           <div id="ct-insp-head-content" style="flex:1;min-width:0"></div>
-          <button class="ct-btn ct-btn-icon" id="ct-insp-close" title="Close Inspector (Esc)">✕</button>
+          <button class="ct-btn ct-btn-icon" id="ct-insp-close" title="Close Inspector (Esc)" aria-label="Close Inspector">&times;</button>
         </div>
         <div class="ct-insp-body" id="ct-insp-body"></div>
       </aside>
@@ -328,13 +339,13 @@ def _render_html(
   <section class="ct-dock collapsed" id="ct-dock">
     <div class="ct-dock-bar">
       <div class="ct-dock-tabs">
-        <button class="ct-btn active" data-dock-tab="lanes">📊 Lane Matrix</button>
-        <button class="ct-btn" data-dock-tab="calibration">🎯 ERP Std-LT Calibrator</button>
-        <button class="ct-btn" data-dock-tab="congestion">⚓ Congestion &amp; Waves</button>
-        <button class="ct-btn" data-dock-tab="dnd">🔥 D&amp;D Burn Board</button>
-        <button class="ct-btn" data-dock-tab="scorecard">🏆 Carrier Scorecard</button>
+        <button class="ct-btn active" data-dock-tab="lanes">Lane Matrix</button>
+        <button class="ct-btn" data-dock-tab="calibration">ERP Std-LT Calibrator</button>
+        <button class="ct-btn" data-dock-tab="congestion">Congestion &amp; Waves</button>
+        <button class="ct-btn" data-dock-tab="dnd">D&amp;D Burn Board</button>
+        <button class="ct-btn" data-dock-tab="scorecard">Carrier Scorecard</button>
       </div>
-      <button class="ct-btn" id="ct-toggle-dock">▲ Analytics Dock</button>
+      <button class="ct-btn" id="ct-toggle-dock">Analytics Dock</button>
     </div>
     <div class="ct-dock-body" id="ct-dock-body"></div>
   </section>

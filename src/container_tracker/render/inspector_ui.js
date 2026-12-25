@@ -126,7 +126,7 @@
     const done = items.filter((l) => l.status === "DONE").length;
     const rows = items.map((l) => {
       const st = l.status === "DONE" || l.status === "ACTIVE" ? l.status : "UPCOMING";
-      const mark = st === "DONE" ? "✓" : st === "ACTIVE" ? "•" : "";
+      const mark = st === "DONE" ? "v" : st === "ACTIVE" ? "•" : "";
       const act = Number(l.actual_or_est_days || 0), std = Number(l.std_days || 0);
       const vr = l.variance_days != null ? Number(l.variance_days) : +(act - std).toFixed(1);
       const vCls = vr <= -0.4 ? "var-fast" : vr >= 1.5 ? "var-late" : vr >= 0.5 ? "var-warn" : "var-ok";
@@ -168,9 +168,9 @@
     const head = `<div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><strong style="font-size:13.5px">${esc(v.vessel_name)}</strong><span class="ct-badge badge-${esc(v.pace_status)}">${esc(v.pace_status)}</span></div><div class="mono" style="font-size:10.5px;color:var(--text-secondary)">IMO ${esc(v.imo)} · ${esc(v.carrier_scac)} · ${esc(v.pol_locode)} → ${esc(v.pod_locode)} (${esc(v.route_regime)})</div></div>`;
     const manifest = aboard.map((c) => {
       const cid = c.input.container_id || c.input.shipment_ref;
-      return `<div class="ct-card pace-${esc(c.eta.pace_status)} ct-open-ctn" data-ref="${esc(c.input.shipment_ref)}" data-cid="${esc(c.input.container_id || "")}"><div class="ct-card-top"><span class="ct-card-id mono">${isWatched(cid) ? '<span class="ct-star-mark">★</span>' : ""}${esc(cid)}</span><span class="ct-badge badge-${esc(c.eta.pace_status)} mono">${fmtDelta(c.eta.diff_exp_vs_sys_days)}</span></div><div class="ct-card-meta"><span>${esc(c.input.equipment_type)} · Risk ${Math.round(c.risk.total_score)} (${esc(c.risk.band)})</span><span class="mono">D&D $${Math.round(c.risk.dnd.total_exposure_usd).toLocaleString()}</span></div></div>`;
+      return `<div class="ct-card pace-${esc(c.eta.pace_status)} ct-open-ctn" data-ref="${esc(c.input.shipment_ref)}" data-cid="${esc(c.input.container_id || "")}"><div class="ct-card-top"><span class="ct-card-id mono">${isWatched(cid) ? '<span class="ct-star-mark">[W]</span>' : ""}${esc(cid)}</span><span class="ct-badge badge-${esc(c.eta.pace_status)} mono">${fmtDelta(c.eta.diff_exp_vs_sys_days)}</span></div><div class="ct-card-meta"><span>${esc(c.input.equipment_type)} · Risk ${Math.round(c.risk.total_score)} (${esc(c.risk.band)})</span><span class="mono">D&D $${Math.round(c.risk.dnd.total_exposure_usd).toLocaleString()}</span></div></div>`;
     }).join("");
-    const body = `${v._scenario_note ? `<div class="ct-section" style="border-color:var(--amber);color:var(--amber)">⚡ What-If Active: ${esc(v._scenario_note)}</div>` : ""}
+    const body = `${v._scenario_note ? `<div class="ct-section" style="border-color:var(--amber);color:var(--amber)">What-If Active: ${esc(v._scenario_note)}</div>` : ""}
       <div class="ct-section"><div class="ct-section-title"><span>Tactical Speedometer Pace Arc</span><span class="mono">${esc(v.telemetry_mode)}</span></div>${renderSpeedometerSvg(v.sog_kn, v.expected_sog_kn)}
         <div class="ct-grid-2" style="margin-top:8px"><div class="ct-kv"><div class="ct-kv-k">AIS Fix Age</div><div class="ct-kv-v mono">${(v.fix_age_hours || 0).toFixed(1)}h</div></div><div class="ct-kv"><div class="ct-kv-k">Worst Drift</div><div class="ct-kv-v mono">${fmtDelta(v.worst_diff_vs_sys_days)}</div></div></div>
       </div>
@@ -186,19 +186,19 @@
     const actSog = (c.vessel && c.vessel.sog_kn != null) ? c.vessel.sog_kn : (eta.actual_sog_kn ?? 16.5);
     const expSog = (c.vessel && c.vessel.expected_sog_kn != null) ? c.vessel.expected_sog_kn : (eta.expected_sog_kn ?? 17.0);
 
-    const head = `<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><strong class="mono" style="font-size:13px">${esc(cid)}</strong><span class="ct-badge badge-${esc(eta.pace_status)}">${esc(eta.pace_status)} ${fmtDelta(eta.diff_exp_vs_sys_days)}</span><button class="ct-star-btn ${pinned ? "pinned" : ""}" id="ct-watch-toggle">${pinned ? "★ Pinned" : "☆ Watch"}</button></div><div class="mono" style="font-size:10.5px;color:var(--text-secondary);margin-top:3px">${esc(inp.pol_locode)} → ${esc(inp.pod_locode)} · ${esc(inp.carrier_scac)} · ${esc(inp.equipment_type)} · ${esc(eta.target_milestone === "DC_DELIVERY" ? "DC" : "POD")}${inp.vessel_imo ? ` <a href="#" id="ct-back-vessel" style="color:var(--cyan)">[${esc(inp.vessel_name || "Vessel")}]</a>` : ""}</div></div>`;
+    const head = `<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap"><strong class="mono" style="font-size:13px">${esc(cid)}</strong><span class="ct-badge badge-${esc(eta.pace_status)}">${esc(eta.pace_status)} ${fmtDelta(eta.diff_exp_vs_sys_days)}</span><button class="ct-star-btn ${pinned ? "pinned" : ""}" id="ct-watch-toggle">${pinned ? "Pinned" : "Watch"}</button></div><div class="mono" style="font-size:10.5px;color:var(--text-secondary);margin-top:3px">${esc(inp.pol_locode)} → ${esc(inp.pod_locode)} · ${esc(inp.carrier_scac)} · ${esc(inp.equipment_type)} · ${esc(eta.target_milestone === "DC_DELIVERY" ? "DC" : "POD")}${inp.vessel_imo ? ` <a href="#" id="ct-back-vessel" style="color:var(--cyan)">[${esc(inp.vessel_name || "Vessel")}]</a>` : ""}</div></div>`;
     const driversHtml = (r.drivers || []).map((dr) => `<div class="ct-risk-chip ${dr.veto_pts > 0 ? "veto" : ""} mono" title="${esc(dr.detail)}">${esc(dr.label)}: ${dr.base_pts.toFixed(1)}${dr.veto_pts > 0 ? ` + <strong>${dr.veto_pts.toFixed(1)} veto</strong>` : ""} = <strong>${dr.contribution_pts.toFixed(1)}</strong></div>`).join("");
     const playbooksHtml = (r.playbooks || []).map((p) => `<li style="margin-left:14px;margin-bottom:4px">${esc(p)}</li>`).join("");
     const dkHolidays = Array.isArray(d.holidays_excluded) ? d.holidays_excluded : [];
     const dkBadgeHtml = dkHolidays.length
-      ? `<div class="ct-dk-holiday-badge mono"><span>🇩🇰</span><span>+${dkHolidays.length} DK holiday ${dkHolidays.length === 1 ? "day" : "days"} excluded: ${esc(dkHolidays.join(", "))}</span></div>`
+      ? `<div class="ct-dk-holiday-badge mono"><span>DK</span><span>+${dkHolidays.length} DK holiday ${dkHolidays.length === 1 ? "day" : "days"} excluded: ${esc(dkHolidays.join(", "))}</span></div>`
       : "";
     const journeyHtml = renderJourneyLegs(c.journey_legs);
 
-    const body = `${eta.silent_slip ? `<div class="ct-section" style="border-color:var(--crimson);color:var(--crimson)"><strong>⚡ SILENT SLIP DETECTED:</strong> ${esc(eta.silent_slip_reason || "AIS physics ETA diverges >2d behind carrier quote.")}</div>` : ""}
+    const body = `${eta.silent_slip ? `<div class="ct-section" style="border-color:var(--crimson);color:var(--crimson)"><strong>SILENT SLIP DETECTED:</strong> ${esc(eta.silent_slip_reason || "AIS physics ETA diverges >2d behind carrier quote.")}</div>` : ""}
       <div class="ct-section"><div class="ct-section-title"><span>Planner Notes (Local Memory)</span><span class="mono">${esc(cid)}</span></div>
         <div class="ct-note-row"><input type="text" id="ct-note-input" class="ct-note-input" value="${esc(savedNote)}" placeholder="e.g. Customs broker notified, pre-pull booked..."/><button class="ct-btn primary" id="ct-note-save">Save</button></div>
-        <div class="ct-note-saved mono" id="ct-note-status">${savedNote ? "✓ Saved locally" : ""}</div>
+        <div class="ct-note-saved mono" id="ct-note-status">${savedNote ? "Saved locally" : ""}</div>
       </div>
       <div class="ct-section"><div class="ct-section-title"><span>Speedometer Pace Gauge</span><span class="mono">${esc((c.vessel && c.vessel.telemetry_mode) || "AIS_LIVE")}</span></div>${renderSpeedometerSvg(actSog, expSog)}</div>
       <div class="ct-section"><div class="ct-section-title"><span>5-Clock ETA Reconciliation</span><span class="mono">Anchor: ${esc(eta.anchor_type)}</span></div>${renderFiveClockSvg(eta, false)}
@@ -221,9 +221,9 @@
         const back = el.querySelector("#ct-back-vessel");
         if (back && inp.vessel_imo) back.addEventListener("click", (e) => { e.preventDefault(); onBackVessel(inp.vessel_imo); });
         const star = el.querySelector("#ct-watch-toggle");
-        if (star) star.addEventListener("click", () => { const on = toggleWatch(cid); star.classList.toggle("pinned", on); star.textContent = on ? "★ Pinned" : "☆ Watch"; if (onWatchChange) onWatchChange(); });
+        if (star) star.addEventListener("click", () => { const on = toggleWatch(cid); star.classList.toggle("pinned", on); star.textContent = on ? "Pinned" : "Watch"; if (onWatchChange) onWatchChange(); });
         const nIn = el.querySelector("#ct-note-input"), nBtn = el.querySelector("#ct-note-save"), nSt = el.querySelector("#ct-note-status");
-        const save = () => { if (!nIn) return; setNote(cid, nIn.value); if (nSt) nSt.textContent = nIn.value.trim() ? "✓ Note saved locally" : "Note cleared"; if (onWatchChange) onWatchChange(); };
+        const save = () => { if (!nIn) return; setNote(cid, nIn.value); if (nSt) nSt.textContent = nIn.value.trim() ? "Note saved locally" : "Note cleared"; if (onWatchChange) onWatchChange(); };
         if (nBtn) nBtn.addEventListener("click", save);
         if (nIn) { nIn.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); }); nIn.addEventListener("blur", save); }
       },
@@ -240,7 +240,7 @@
     }
     if (type === "storm") {
       return {
-        head: `<div><strong>🌀 ${esc(item.name)}</strong><div class="mono" style="font-size:10.5px;color:var(--purple)">Maritime Cyclone / Weather Alert · ${esc(item.severity || "HIGH")}</div></div>`,
+        head: `<div><strong>${esc(item.name)}</strong><div class="mono" style="font-size:10.5px;color:var(--purple)">Maritime Cyclone / Weather Alert · ${esc(item.severity || "HIGH")}</div></div>`,
         body: `<div class="ct-section"><div class="ct-grid-2"><div class="ct-kv"><div class="ct-kv-k">Max Wind</div><div class="ct-kv-v mono">${Math.round(item.max_wind_kn || 0)} kt</div></div><div class="ct-kv"><div class="ct-kv-k">Max Wave</div><div class="ct-kv-v mono">${Number(item.max_wave_m || 0).toFixed(1)} m</div></div><div class="ct-kv"><div class="ct-kv-k">Radius</div><div class="ct-kv-v mono">${Math.round(item.radius_km || 0)} km</div></div><div class="ct-kv"><div class="ct-kv-k">Center</div><div class="ct-kv-v mono">${Number(item.lat).toFixed(1)}°, ${Number(item.lon).toFixed(1)}°</div></div></div>${item.summary ? `<p style="margin-top:8px;color:var(--text-secondary)">${esc(item.summary)}</p>` : ""}</div>`,
         bind: () => {},
       };

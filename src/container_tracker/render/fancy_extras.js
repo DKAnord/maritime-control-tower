@@ -20,7 +20,7 @@
       `# Maritime Control Tower — Executive Standup Brief`,
       `**Generated:** ${gen} · **Scenario:** \`${data.scenario_name}\`${shockTxt}`,
       `\n## Fleet Pace Balance`,
-      `- 🟢 Faster: **${k.faster_count ?? 0}** | 🔵 On Pace: **${k.on_pace_count ?? 0}** | 🟠 Slower: **${(k.slower_count ?? 0) + (k.lagging_count ?? 0)}** | ⚡ Silent Slips: **${k.silent_slip_count ?? 0}** | 🔥 D&D: **$${Math.round(k.total_dnd_exposure_usd || 0).toLocaleString()}**`,
+      `- Faster: **${k.faster_count ?? 0}** | On Pace: **${k.on_pace_count ?? 0}** | Slower: **${(k.slower_count ?? 0) + (k.lagging_count ?? 0)}** | Silent Slips: **${k.silent_slip_count ?? 0}** | D&D: **$${Math.round(k.total_dnd_exposure_usd || 0).toLocaleString()}**`,
       `\n## Top 5 Urgent Containers`,
       ...urgent.map((c, i) => {
         const cid = c.input.container_id || c.input.shipment_ref, note = global.CTInspector ? global.CTInspector.getNote(cid) : "";
@@ -126,7 +126,7 @@
       const applyBtn = $("ct-csv-apply");
       if (applyBtn) { applyBtn.disabled = true; applyBtn.style.opacity = "0.45"; }
       if (wizMount) wizMount.innerHTML = "";
-      if ($("ct-csv-summary")) $("ct-csv-summary").innerHTML = `<div class="ct-csv-error" role="alert"><strong class="mono">⚠ Cannot Import ${esc(fileName)}</strong><div style="margin-top:3px;color:var(--text-primary)">${esc(reason)}</div></div>`;
+      if ($("ct-csv-summary")) $("ct-csv-summary").innerHTML = `<div class="ct-csv-error" role="alert"><strong class="mono">Cannot Import ${esc(fileName)}</strong><div style="margin-top:3px;color:var(--text-primary)">${esc(reason)}</div></div>`;
       closeModals(); if (csvModal) csvModal.classList.add("open");
     }
 
@@ -167,7 +167,7 @@
     onClick("ct-brief-print", () => global.print());
     onClick("ct-brief-copy", () => {
       const btn = $("ct-brief-copy");
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lastBriefMd).then(() => { btn.textContent = "✓ Copied Markdown!"; setTimeout(() => { btn.textContent = "📋 Copy Standup Markdown"; }, 1800); });
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lastBriefMd).then(() => { btn.textContent = "Copied Markdown"; setTimeout(() => { btn.textContent = "Copy Standup Markdown"; }, 1800); });
     });
     if (fileInput) fileInput.addEventListener("change", (e) => { if (e.target.files && e.target.files[0]) openCsvPreview(e.target.files[0]); fileInput.value = ""; });
     document.querySelectorAll(".ct-modal-close").forEach((b) => b.addEventListener("click", closeModals));

@@ -23,7 +23,7 @@
     const syncGlobeBtn = (mode) => {
       state.globeMode = mode === "globe";
       const b = $("ct-globe-btn");
-      if (b) { b.classList.toggle("globe-on", state.globeMode); b.textContent = state.globeMode ? "🗺️ Flat" : "🌐 Globe"; }
+      if (b) { b.classList.toggle("globe-on", state.globeMode); b.textContent = state.globeMode ? "Flat" : "Globe"; }
     };
 
     const map = new global.CTMap.WorldMonitorMap($("ct-map-canvas"), coastlines, {
@@ -113,7 +113,7 @@
         }));
         (state.data.vessels || []).filter((v) => v.silent_slip || v.pace_status === "FASTER").slice(0, 5).forEach((v) => evs.push({
           severity: v.silent_slip ? "CRIT" : "GOOD", imo: v.imo, lat: v.lat, lon: v.lon,
-          text: `${v.vessel_name} (${v.pol_locode}→${v.pod_locode}): ${v.silent_slip ? "⚡ SILENT SLIP" : "FASTER"} ${fmtDelta(v.worst_diff_vs_sys_days)}`,
+          text: `${v.vessel_name} (${v.pol_locode}→${v.pod_locode}): ${v.silent_slip ? "SILENT SLIP" : "FASTER"} ${fmtDelta(v.worst_diff_vs_sys_days)}`,
         }));
       }
       box.innerHTML = evs.map((e, i) => {
@@ -152,8 +152,9 @@
       list.innerHTML = filtered.map((c) => {
         const cid = c.input.container_id || c.input.shipment_ref, note = global.CTInspector.getNote(cid);
         const sel = c.input.shipment_ref === state.selectedRef && (c.input.container_id || "") === (state.selectedCid || "") ? "selected" : "";
+        const dotCls = c.eta.pace_status === "FASTER" ? "dot-emerald" : c.eta.pace_status === "ON_PACE" ? "dot-cyan" : c.eta.pace_status === "SLOWER" ? "dot-amber" : "dot-crimson";
         return `<div class="ct-card pace-${esc(c.eta.pace_status)} ${sel}" data-ref="${esc(c.input.shipment_ref)}" data-cid="${esc(c.input.container_id || "")}">
-          <div class="ct-card-top"><span class="ct-card-id mono">${global.CTInspector.isWatched(cid) ? '<span class="ct-star-mark">★</span>' : ""}${esc(cid)}${note ? `<span title="${esc(note)}" style="font-size:10px">📝</span>` : ""}</span><span class="ct-badge badge-${esc(c.eta.pace_status)} mono">${c.eta.silent_slip ? "⚡ " : ""}${fmtDelta(c.eta.diff_exp_vs_sys_days)}</span></div>
+          <div class="ct-card-top"><span class="ct-card-id mono"><span class="ct-dot ${dotCls}"></span>${global.CTInspector.isWatched(cid) ? '<span class="ct-star-mark">[W]</span>' : ""}${esc(cid)}${note ? `<span class="ct-note-tag" title="${esc(note)}">note</span>` : ""}</span><span class="ct-badge badge-${esc(c.eta.pace_status)} mono">${c.eta.silent_slip ? "SLIP " : ""}${fmtDelta(c.eta.diff_exp_vs_sys_days)}</span></div>
           <div class="ct-card-meta"><span class="mono">${esc(c.input.pol_locode)}→${esc(c.input.pod_locode)} · ${esc(c.input.carrier_scac)}</span><span class="mono">R:${Math.round(c.risk.total_score)} · P:${Math.round(c.risk.priority_score)}</span></div>
           ${global.CTInspector.renderFiveClockSvg(c.eta, true)}</div>`;
       }).join("") || '<div style="padding:12px;color:var(--text-muted)">No containers match filter.</div>';
@@ -289,7 +290,10 @@
       const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", cur);
       if ($("ct-theme-color")) $("ct-theme-color").setAttribute("content", cur === "dark" ? "#0d1524" : "#faf8f5");
-      if ($("ct-theme-btn")) $("ct-theme-btn").textContent = cur === "dark" ? "☀ Nordic" : "☾ Dark";
+      const ico = cur === "dark"
+        ? '<svg class="ct-ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.8M8 12.7v1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M1.5 8h1.8M12.7 8h1.8M3.4 12.6l1.3-1.3M11.3 4.7l1.3-1.3"/></svg><span>Nordic</span>'
+        : '<svg class="ct-ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12.8 9.8A5.5 5.5 0 0 1 6.2 3.2a5.5 5.5 0 1 0 6.6 6.6Z"/></svg><span>Dark</span>';
+      if ($("ct-theme-btn")) $("ct-theme-btn").innerHTML = ico;
       refreshAll();
       if (state.selectedRef && inspector && inspector.classList.contains("open")) openContainer(state.selectedRef, false, state.selectedCid);
     }
@@ -301,7 +305,7 @@
 
     const syncDockBtn = () => {
       const d = $("ct-dock"), b = $("ct-toggle-dock");
-      if (d && b) b.textContent = d.classList.contains("collapsed") ? "▲ Analytics Dock" : "▼ Analytics Dock";
+      if (d && b) b.textContent = d.classList.contains("collapsed") ? "Analytics Dock" : "Hide Dock";
     };
     const closeInspector = () => { state.selectedRef = null; state.selectedCid = null; if (inspector) inspector.classList.remove("open"); map.selectVessel(null); };
 
