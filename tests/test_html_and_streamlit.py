@@ -22,6 +22,8 @@ class TestHtmlBuilderZeroCdnAndXss:
 
         for name, doc in (("standalone", full_html), ("embed", embed_html)):
             assert "<!DOCTYPE html>" in doc
+            assert '<meta name="theme-color" id="ct-theme-color" content="#faf8f5"/>' in doc
+            assert "viewport-fit=cover" in doc
             assert "window.__CT_PAYLOAD__" in doc
             assert "window.__CT_COASTLINES__" in doc
             assert 'id="ct-map-canvas"' in doc

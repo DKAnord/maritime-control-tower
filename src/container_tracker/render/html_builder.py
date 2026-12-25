@@ -191,7 +191,9 @@ def _render_html(
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<meta name="theme-color" id="ct-theme-color" content="#faf8f5"/>
 <title>Maritime Control Tower — Northern Simplicity Fleet Pace &amp; Congestion</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231D1A17'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%232D6A4F' stroke-width='2.5'/%3E%3Cpath d='M9 17 L16 11 L23 17 L16 21 Z' fill='%23FAF8F5'/%3E%3C/svg%3E"/>
 <style>{css}\n{extra_css}</style>

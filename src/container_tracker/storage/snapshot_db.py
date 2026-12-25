@@ -217,7 +217,7 @@ class SnapshotDB:
         expires = now + timedelta(hours=ttl_hours)
         self._conn.execute(
             "INSERT OR REPLACE INTO feed_cache VALUES (?, ?, ?, ?)",
-            [key, json.dumps(payload, default=str), now.isoformat(), expires.isoformat()],
+            [key, json.dumps(payload, default=str, allow_nan=False), now.isoformat(), expires.isoformat()],
         )
 
     def get_cache(self, key: str, allow_stale: bool = False) -> tuple[Any | None, datetime | None]:

@@ -288,6 +288,7 @@
     function toggleTheme() {
       const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", cur);
+      if ($("ct-theme-color")) $("ct-theme-color").setAttribute("content", cur === "dark" ? "#0d1524" : "#faf8f5");
       if ($("ct-theme-btn")) $("ct-theme-btn").textContent = cur === "dark" ? "☀ Nordic" : "☾ Dark";
       refreshAll();
       if (state.selectedRef && inspector && inspector.classList.contains("open")) openContainer(state.selectedRef, false, state.selectedCid);
@@ -368,6 +369,7 @@
       refreshAll,
     };
 
+    if (global.innerWidth <= 720 && $("ct-rail")) $("ct-rail").classList.add("collapsed");
     syncDockBtn();
     refreshAll();
     if (global.CTFancy && global.CTFancy.init) global.CTFancy.init(global.CTApp);

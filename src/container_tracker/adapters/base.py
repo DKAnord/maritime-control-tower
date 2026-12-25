@@ -174,7 +174,7 @@ class FileTTLCache:
         now = time.time()
         blob = {"stored_at": now, "key": key, "payload": payload}
         # Serialize BEFORE mutating _memory so non-serializable payloads never poison cache.
-        serialized = json.dumps(blob)
+        serialized = json.dumps(blob, allow_nan=False)
         self._memory[key] = (now, payload)
         disk_path = self._disk_path(key)
         if disk_path is not None:

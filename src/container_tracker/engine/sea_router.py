@@ -152,7 +152,7 @@ def _persist_disk_cache() -> None:
         k: {"coords": [[round(x, 4), round(y, 4)] for x, y in _MEM_ROUTE_CACHE[k][0]], "nm": round(_MEM_ROUTE_CACHE[k][1], 1)}
         for k in lane_keys
     }
-    encoded = json.dumps(payload)
+    encoded = json.dumps(payload, allow_nan=False)
     target = _DISK_CACHE_PATH
     try:
         target.parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,4 @@
-.PHONY: setup test lint line-check check demo ui doctor build-demo clean
+.PHONY: setup test lint js-check demo-check line-check check demo ui doctor build-demo clean
 
 VENV := .venv
 PYTHON := $(VENV)/bin/python
@@ -29,7 +29,20 @@ print(f"Checked {len(files)} files for <400 line limit."); \
 [print(f"FAIL: {p} has {n} lines (>=400)") for p, n in bad]; \
 sys.exit(1 if bad else 0)'
 
-check: lint line-check test
+check: lint line-check js-check demo-check test
+
+js-check:
+	@for f in src/container_tracker/render/*.js; do \
+		node --check "$$f"; \
+	done
+
+demo-check:
+	@$(PYTHON) -c '\
+import pathlib, sys; \
+html = pathlib.Path("docs/index.html").read_text(encoding="utf-8"); \
+assert "<meta name=\"theme-color\"" in html, "docs/index.html missing theme-color meta"; \
+assert "viewport-fit=cover" in html, "docs/index.html missing viewport-fit=cover"; \
+print("Verified docs/index.html mobile head & offline invariants.")'
 
 demo:
 	$(PYTHON) -m container_tracker demo
