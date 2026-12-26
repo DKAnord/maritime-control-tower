@@ -9,11 +9,17 @@ double-counting of anchorage congestion or Cape diversion delays.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 
 from container_tracker.engine import sea_router as sr
 from container_tracker.engine.sea_router import build_route_geometry
-from container_tracker.models.dcsa import EventClassifier, TelemetryMode, TrackingFidelity
+from container_tracker.models.dcsa import (
+    DCSAEvent,
+    EventClassifier,
+    TelemetryMode,
+    TrackingFidelity,
+)
 from container_tracker.models.domain import (
     ChokepointSignal,
     ContainerInput,
@@ -37,6 +43,11 @@ INTERMEDIATE_PORT_STAY_DAYS = 1.2
 _ARRIVED = {LifecycleStage.S5_ARRIVED_POD, LifecycleStage.S6_DISCHARGED_POD, LifecycleStage.S7_GATE_OUT, LifecycleStage.S8_DELIVERED}
 _PRE_SAIL = {LifecycleStage.S0_BOOKED, LifecycleStage.S1_GATE_IN, LifecycleStage.S2_LOADED_POL}
 _WX_DELAY = {"EXTREME": 1.6, "WARNING": 1.1, "WATCH": 0.6, "ADVISORY": 0.25}
+_ARRI_CLASSIFIER_RANK: dict[EventClassifier, int] = {
+    EventClassifier.PLN: 1,
+    EventClassifier.EST: 2,
+    EventClassifier.ACT: 3,
+}
 
 
 def _utc(dt: datetime) -> datetime:
@@ -58,17 +69,38 @@ def _milestone_offset(scope: MilestoneScope, pod_dwell: float, inland: float) ->
 _port_latlon = sr.port_latlon
 
 
+def select_best_pod_arri_event(
+    events: Sequence[DCSAEvent],
+    pod_locode: str,
+    *,
+    allow_unlocated_fallback: bool = False,
+) -> DCSAEvent | None:
+    """Select the authoritative POD ARRI event using DCSA precedence (ACT > EST > PLN)."""
+    pod = pod_locode.strip().upper()
+    elig = [
+        e
+        for e in events
+        if e.event_code.upper() == "ARRI" and e.event_classifier in _ARRI_CLASSIFIER_RANK
+    ]
+    pod_arri = [e for e in elig if (e.location_locode or "").strip().upper() == pod]
+    chosen = pod_arri or (
+        [e for e in elig if not (e.location_locode or "").strip()]
+        if allow_unlocated_fallback
+        else []
+    )
+    if not chosen:
+        return None
+    return max(
+        chosen,
+        key=lambda e: (_ARRI_CLASSIFIER_RANK[e.event_classifier], _utc(e.event_datetime_utc)),
+    )
+
+
 def _resolve_carrier_eta_pod(c: ContainerInput, pod_dwell: float, inland: float) -> datetime | None:
     if c.carrier_eta_utc is not None:
         return _utc(c.carrier_eta_utc) - timedelta(days=_milestone_offset(c.carrier_eta_milestone, pod_dwell, inland))
-    pod = c.pod_locode.strip().upper()
-    evs = [
-        e for e in c.events
-        if e.event_code.upper() == "ARRI"
-        and (e.location_locode or "").upper() == pod
-        and e.event_classifier in (EventClassifier.EST, EventClassifier.PLN, EventClassifier.ACT)
-    ]
-    return _utc(max(evs, key=lambda e: _utc(e.event_datetime_utc)).event_datetime_utc) if evs else None
+    best = select_best_pod_arri_event(c.events, c.pod_locode, allow_unlocated_fallback=False)
+    return _utc(best.event_datetime_utc) if best is not None else None
 
 
 def _resolve_anchor(c: ContainerInput, sys_pod: datetime, std_sea: float) -> tuple[str, datetime, float]:
@@ -362,4 +394,4 @@ def reconcile_eta(
     )
 
 
-__all__ = ["build_route_geometry", "reconcile_eta"]
+__all__ = ["build_route_geometry", "reconcile_eta", "select_best_pod_arri_event"]

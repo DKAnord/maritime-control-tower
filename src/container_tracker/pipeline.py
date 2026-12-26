@@ -39,6 +39,7 @@ from container_tracker.engine import (
     resolve_lane_std_lt,
     score_container_risk,
 )
+from container_tracker.engine.eta_reconciler import select_best_pod_arri_event
 from container_tracker.inputs import (
     REFERENCE_NOW_UTC,
     FileInputAdapter,
@@ -49,7 +50,7 @@ from container_tracker.inputs import (
     get_synthetic_vessel_telemetry,
 )
 from container_tracker.models.analytics import ControlTowerPayload, FleetKPIs, WhatIfShock
-from container_tracker.models.dcsa import AdapterHealth, EventClassifier
+from container_tracker.models.dcsa import AdapterHealth
 from container_tracker.models.domain import (
     ChokepointSignal,
     LaneStdLT,
@@ -122,16 +123,14 @@ def _apply_arri_eta_events(container: Any, new_evs: list[Any]) -> None:
             seen_ids.add(ev.event_id)
             deduped.append(ev)
     container.events.extend(deduped)
-    pod_u = container.pod_locode.strip().upper()
-    elig = [
-        e for e in deduped
-        if e.event_code.upper() == "ARRI"
-        and e.event_classifier in (EventClassifier.EST, EventClassifier.PLN, EventClassifier.ACT)
-    ]
-    pod_arri = [e for e in elig if (e.location_locode or "").strip().upper() == pod_u]
-    chosen = pod_arri or [e for e in elig if not (e.location_locode or "").strip()]
-    if chosen:
-        container.carrier_eta_utc = max(chosen, key=lambda e: e.event_datetime_utc).event_datetime_utc
+    if not any(e.event_code.upper() == "ARRI" for e in deduped):
+        return
+    best = select_best_pod_arri_event(
+        container.events, container.pod_locode, allow_unlocated_fallback=True
+    )
+    if best is not None:
+        dt = best.event_datetime_utc
+        container.carrier_eta_utc = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
         container.carrier_eta_milestone = MilestoneScope.VESSEL_POD_BERTH
 
 

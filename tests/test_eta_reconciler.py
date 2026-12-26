@@ -160,6 +160,63 @@ class TestFiveClocksAndAlignment:
         e_inf = reconcile_eta(_make_container(atd_utc=None, etd_utc=None, gate_in_utc=None, po_ship_date_utc=None), as_of_utc=NOW)
         assert e_inf.anchor_type == "INFERRED"
 
+    def test_dcsa_arri_classifier_precedence_and_utc_normalization(self) -> None:
+        from container_tracker.pipeline import _apply_arri_eta_events
+
+        t_act = NOW + timedelta(days=9)
+        t_est_early = NOW + timedelta(days=11)
+        t_est_late = NOW + timedelta(days=12)
+        t_pln = NOW + timedelta(days=15)
+
+        ev_pln = DCSAEvent(
+            event_id="EV-PLN", event_type=EventType.TRANSPORT, event_classifier=EventClassifier.PLN,
+            event_datetime_utc=t_pln, event_code="ARRI", location_locode="NLRTM",
+        )
+        ev_est_early = DCSAEvent(
+            event_id="EV-EST-1", event_type=EventType.TRANSPORT, event_classifier=EventClassifier.EST,
+            event_datetime_utc=t_est_early, event_code="ARRI", location_locode="NLRTM",
+        )
+        ev_est_late = DCSAEvent(
+            event_id="EV-EST-2", event_type=EventType.TRANSPORT, event_classifier=EventClassifier.EST,
+            event_datetime_utc=t_est_late, event_code="ARRI", location_locode="NLRTM",
+        )
+        ev_act = DCSAEvent(
+            event_id="EV-ACT", event_type=EventType.TRANSPORT, event_classifier=EventClassifier.ACT,
+            event_datetime_utc=t_act, event_code="ARRI", location_locode="NLRTM",
+        )
+
+        # EST beats later PLN, and latest EST wins among ESTs
+        c_est = _make_container(carrier_eta_utc=None, events=[ev_pln, ev_est_early, ev_est_late])
+        assert reconcile_eta(c_est, as_of_utc=NOW).carrier_eta_pod_utc == t_est_late
+
+        # ACT beats later EST/PLN in reconcile_eta
+        c_act = _make_container(carrier_eta_utc=None, events=[ev_pln, ev_est_late, ev_act])
+        assert reconcile_eta(c_act, as_of_utc=NOW).carrier_eta_pod_utc == t_act
+
+        # _apply_arri_eta_events preserves ACT across subsequent EST batches and handles naive datetimes
+        c_pipe = _make_container(carrier_eta_utc=None, carrier_eta_milestone=MilestoneScope.DC_DELIVERY, events=[])
+        ev_act_naive = DCSAEvent(
+            event_id="EV-ACT-NAIVE", event_type=EventType.TRANSPORT, event_classifier=EventClassifier.ACT,
+            event_datetime_utc=t_act.replace(tzinfo=None), event_code="ARRI", location_locode="NLRTM",
+        )
+        _apply_arri_eta_events(c_pipe, [ev_pln, ev_act_naive])
+        assert c_pipe.carrier_eta_utc == t_act and c_pipe.carrier_eta_utc.tzinfo == UTC
+        assert c_pipe.carrier_eta_milestone == MilestoneScope.VESSEL_POD_BERTH
+
+        ev_unloc_est = DCSAEvent(
+            event_id="EV-UNLOC-EST", event_type=EventType.TRANSPORT, event_classifier=EventClassifier.EST,
+            event_datetime_utc=t_est_late, event_code="ARRI", location_locode=None,
+        )
+        _apply_arri_eta_events(c_pipe, [ev_est_late, ev_unloc_est])
+        assert c_pipe.carrier_eta_utc == t_act
+
+        ev_depa = DCSAEvent(
+            event_id="EV-DEPA", event_type=EventType.TRANSPORT, event_classifier=EventClassifier.ACT,
+            event_datetime_utc=NOW - timedelta(days=2), event_code="DEPA", location_locode="CNSHA",
+        )
+        _apply_arri_eta_events(c_pipe, [ev_depa])
+        assert c_pipe.carrier_eta_utc == t_act
+
 
 class TestPhysicsGuardsAndSilentSlip:
     def test_spoof_filter_rejects_over_30kn_and_spoof_mode(self) -> None:
